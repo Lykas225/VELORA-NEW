@@ -64,7 +64,7 @@ fn take_flag<'a>(word: &'a str, tail: &'a str, name: &str) -> Option<(&'a str, &
     Some(if value.is_empty() { split_word(tail) } else { (value, tail) })
 }
 
-/// Разбирает то, что написано после «.tag»: [-n N] [-d МИН-МАКС] [текст].
+/// Разбирает параметры вида [-n N] [-d МИН-МАКС] [текст]; так экран настроек проверяет ввод.
 pub fn parse_args(body: &str) -> Result<Args, String> {
     let mut args = Args::default();
     let mut rest = body.trim();

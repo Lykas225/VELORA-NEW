@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Тегалка с включением по чатам: копирует Java-файлы и встраивает меню и команды.
+"""Тегалка с включением по чатам: копирует Java-файлы и встраивает пункты меню группы.
 
 Логика — на Rust (tagall_rust), библиотеку собирает tagall_rust/build.sh.
 Запускать после pikmi_settings.py. Идемпотентен.
@@ -24,23 +24,16 @@ def main():
           "            if (!isTopic && !ChatObject.isMonoForum(currentChat)) {\n                clearHistoryItem = ",
           "            if (currentChat != null && (!ChatObject.isChannel(currentChat) || currentChat.megagroup) && !ChatObject.isMonoForum(currentChat)) { // PG_TAGALL_MENU\n"
           "                headerItem.lazilyAddSubItem(9101, R.drawable.msg_mention, \"Тегалка\");\n"
+          "                headerItem.lazilyAddSubItem(9102, R.drawable.msg_settings_old, \"Настройки тегалки\");\n"
           "            }\n"
           "            if (!isTopic && !ChatObject.isMonoForum(currentChat)) {\n                clearHistoryItem = ",
           marker="PG_TAGALL_MENU")
     patch(chat,
           "                } else if (id == chat_enc_timer) {\n",
-          "                } else if (id == 9101) { // PG_TAGALL_OPEN\n"
-          "                    presentFragment(new PikmiTagActivity(getDialogId(), getThreadMessage() == null ? 0 : getThreadMessage().getId()));\n"
+          "                } else if (id == 9101 || id == 9102) { // PG_TAGALL_OPEN\n"
+          "                    presentFragment(new PikmiTagActivity(getDialogId(), getThreadMessage() == null ? 0 : getThreadMessage().getId(), id == 9102));\n"
           "                } else if (id == chat_enc_timer) {\n",
           marker="PG_TAGALL_OPEN")
-
-    # команды .tag / .tagstop
-    signature = "    public boolean processSendingText(CharSequence text, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {\n"
-    patch(J / "ui/Components/ChatActivityEnterView.java",
-          signature,
-          signature
-          + "        if (scheduleDate == 0 && org.telegram.messenger.PikmiTagAll.handleCommand(currentAccount, dialog_id, getThreadMessage(), replyingMessageObject, text)) return true; // PG_TAGALL_CMD\n",
-          marker="PG_TAGALL_CMD")
 
     print("Готово: тегалка добавлена")
 

@@ -28,7 +28,6 @@ public class PikmiTagAll {
         private long userId;
         private long dialogId;
         private int threadId;
-        private int replyId;
         private int floods;
         private int index;
         private boolean cancelled;
@@ -73,40 +72,17 @@ public class PikmiTagAll {
         return true;
     }
 
-    // ---------------------------------------------------------------- команды в поле ввода
-
-    /** «.tag …» и «.tagstop» в чатах, где тегалка включена. true — это команда, отправлять её не нужно. */
-    public static boolean handleCommand(int account, long dialogId, MessageObject thread, MessageObject reply, CharSequence text) {
-        if (text == null || !isEnabled(account, dialogId)) {
-            return false;
-        }
-        String s = text.toString().trim();
-        String[] parts = s.split("\\s", 2);
-        String command = parts[0].toLowerCase();
-        if (command.equals(".tagstop")) {
-            toast(stop(account, dialogId) ? "Теги остановлены" : "Сейчас нечего останавливать");
-            return true;
-        }
-        if (!command.equals(".tag")) {
-            return false;
-        }
-        int threadId = thread == null ? 0 : thread.getId();
-        int replyId = reply == null || reply.getId() == threadId ? 0 : reply.getId();
-        start(account, dialogId, threadId, replyId, parts.length > 1 ? parts[1] : "");
-        return true;
-    }
-
     // ---------------------------------------------------------------- запуск
 
-    /** body — то, что после «.tag»; чего там нет, берётся из настроек чата. */
-    public static void start(int account, long dialogId, int threadId, int replyId, String body) {
+    /** Запуск с настройками этого чата. */
+    public static void start(int account, long dialogId, int threadId) {
         if (!PikmiTagNative.load()) {
             toast("Тегалка недоступна: не загрузилась библиотека");
             return;
         }
         String key = key(account, dialogId);
         if (jobs.containsKey(key)) {
-            toast("В этом чате уже идут теги. Остановить: .tagstop");
+            toast("В этом чате уже идут теги");
             return;
         }
         final Job job = new Job();
@@ -114,27 +90,16 @@ public class PikmiTagAll {
         job.userId = UserConfig.getInstance(account).getClientUserId();
         job.dialogId = dialogId;
         job.threadId = threadId;
-        job.replyId = replyId;
         final JSONObject request = new JSONObject();
         try {
-            JSONObject parsed = new JSONObject(PikmiTagNative.parse(body));
-            if (parsed.has("error")) {
-                toast(parsed.getString("error"));
-                return;
-            }
-            JSONObject args = parsed.getJSONObject("args");
             SharedPreferences p = prefs();
-            int per = args.getInt("per");
-            long min = args.getLong("min_ms");
-            long max = args.getLong("max_ms");
-            String header = args.getString("header");
-            request.put("per", per > 0 ? per : p.getInt("per_" + key, 0));
-            request.put("min_ms", min > 0 ? min : p.getLong("min_" + key, 0));
-            request.put("max_ms", max > 0 ? max : p.getLong("max_" + key, 0));
-            request.put("header", header.length() > 0 ? header : p.getString("text_" + key, ""));
+            request.put("per", p.getInt("per_" + key, 0));
+            request.put("min_ms", p.getLong("min_" + key, 0));
+            request.put("max_ms", p.getLong("max_" + key, 0));
+            request.put("header", p.getString("text_" + key, ""));
         } catch (Exception e) {
             FileLog.e(e);
-            toast("Не удалось разобрать команду");
+            toast("Не удалось прочитать настройки тегалки");
             return;
         }
         jobs.put(key, job);
@@ -273,13 +238,11 @@ public class PikmiTagAll {
             if (!req.entities.isEmpty()) {
                 req.flags |= 8;
             }
-            if (job.replyId != 0 || job.threadId > 1) {
+            if (job.threadId > 1) { // тема форума
                 TLRPC.TL_inputReplyToMessage reply = new TLRPC.TL_inputReplyToMessage();
-                reply.reply_to_msg_id = job.replyId != 0 ? job.replyId : job.threadId;
-                if (job.threadId > 1) {
-                    reply.top_msg_id = job.threadId;
-                    reply.flags |= 1;
-                }
+                reply.reply_to_msg_id = job.threadId;
+                reply.top_msg_id = job.threadId;
+                reply.flags |= 1;
                 req.reply_to = reply;
                 req.flags |= 1;
             }

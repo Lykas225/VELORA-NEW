@@ -26,7 +26,7 @@ import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 
-/** Тегалка одного чата. */
+/** Тегалка одного чата: отдельно экран запуска и экран настроек. */
 public class PikmiTagActivity extends BaseFragment {
 
     private static final int ROW_ENABLED = 0;
@@ -35,9 +35,15 @@ public class PikmiTagActivity extends BaseFragment {
     private static final int ROW_TEXT = 3;
     private static final int ROW_RUN = 4;
     private static final int ROW_INFO = 5;
+    private static final int ROW_STATUS = 6;
+    private static final int ROW_OPEN_SETTINGS = 7;
+
+    private static final int[] SETTINGS_ROWS = {ROW_ENABLED, ROW_PER, ROW_DELAY, ROW_TEXT, ROW_INFO};
+    private static final int[] LAUNCH_ROWS = {ROW_STATUS, ROW_RUN, ROW_OPEN_SETTINGS, ROW_INFO};
 
     private final long dialogId;
     private final int threadId;
+    private final boolean settings;
     private ListAdapter adapter;
 
     private final Runnable refresh = new Runnable() {
@@ -50,7 +56,8 @@ public class PikmiTagActivity extends BaseFragment {
         }
     };
 
-    public PikmiTagActivity(long dialogId, int threadId) {
+    public PikmiTagActivity(long dialogId, int threadId, boolean settings) {
+        this.settings = settings;
         this.dialogId = dialogId;
         this.threadId = threadId;
     }
@@ -59,7 +66,7 @@ public class PikmiTagActivity extends BaseFragment {
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
-        actionBar.setTitle("Тегалка");
+        actionBar.setTitle(settings ? "Настройки тегалки" : "Тегалка");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -79,7 +86,8 @@ public class PikmiTagActivity extends BaseFragment {
         frame.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         adapter = new ListAdapter(context);
         listView.setAdapter(adapter);
-        listView.setOnItemClickListener((view, position) -> {
+        listView.setOnItemClickListener((view, index) -> {
+            int position = rows()[index];
             String key = PikmiTagAll.key(currentAccount, dialogId);
             if (position == ROW_ENABLED) {
                 boolean value = !PikmiTagAll.isEnabled(currentAccount, dialogId);
@@ -113,10 +121,12 @@ public class PikmiTagActivity extends BaseFragment {
                 if (PikmiTagAll.job(currentAccount, dialogId) != null) {
                     PikmiTagAll.stop(currentAccount, dialogId);
                 } else if (PikmiTagAll.isEnabled(currentAccount, dialogId)) {
-                    PikmiTagAll.start(currentAccount, dialogId, threadId, 0, "");
+                    PikmiTagAll.start(currentAccount, dialogId, threadId);
                 } else {
-                    toast("Сначала включите тегалку в этом чате");
+                    toast("Сначала включите тегалку в настройках");
                 }
+            } else if (position == ROW_OPEN_SETTINGS) {
+                presentFragment(new PikmiTagActivity(dialogId, threadId, true));
             }
             adapter.notifyDataSetChanged();
         });
@@ -134,6 +144,10 @@ public class PikmiTagActivity extends BaseFragment {
     public void onPause() {
         super.onPause();
         AndroidUtilities.cancelRunOnUIThread(refresh);
+    }
+
+    private int[] rows() {
+        return settings ? SETTINGS_ROWS : LAUNCH_ROWS;
     }
 
     private interface Result {
@@ -204,17 +218,19 @@ public class PikmiTagActivity extends BaseFragment {
 
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
-            return holder.getItemViewType() != 2;
+            int type = holder.getItemViewType();
+            return type != 2 && rows()[holder.getAdapterPosition()] != ROW_STATUS;
         }
 
         @Override
         public int getItemCount() {
-            return 6;
+            return rows().length;
         }
 
         @Override
         public int getItemViewType(int position) {
-            return position == ROW_ENABLED ? 0 : position == ROW_INFO ? 2 : 1;
+            int row = rows()[position];
+            return row == ROW_ENABLED ? 0 : row == ROW_INFO ? 2 : 1;
         }
 
         @Override
@@ -228,16 +244,15 @@ public class PikmiTagActivity extends BaseFragment {
         }
 
         @Override
-        public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
+        public void onBindViewHolder(RecyclerView.ViewHolder holder, int index) {
+            int position = rows()[index];
             String key = PikmiTagAll.key(currentAccount, dialogId);
             if (position == ROW_ENABLED) {
                 ((TextCheckCell) holder.itemView).setTextAndCheck("Включить в этом чате", PikmiTagAll.isEnabled(currentAccount, dialogId), true);
             } else if (position == ROW_INFO) {
-                ((TextInfoPrivacyCell) holder.itemView).setText("Когда тегалка включена, в этом чате работают команды:\n"
-                        + ".tag — тегать всех\n"
-                        + ".tag -n 3 -d 2-6 Все сюда — по 3 человека, пауза 2–6 с, свой текст\n"
-                        + ".tagstop — остановить\n"
-                        + "Ответом на сообщение теги уходят ответами на него. Частые массовые теги Telegram может счесть спамом.");
+                ((TextInfoPrivacyCell) holder.itemView).setText(settings
+                        ? "Настройки действуют только в этом чате. Частые массовые теги Telegram может счесть спамом."
+                        : "Участники тегаются в случайном порядке. Теги продолжаются, даже если закрыть этот экран.");
             } else {
                 TextSettingsCell cell = (TextSettingsCell) holder.itemView;
                 if (position == ROW_PER) {
@@ -248,9 +263,17 @@ public class PikmiTagActivity extends BaseFragment {
                 } else if (position == ROW_TEXT) {
                     String text = PikmiTagAll.prefs().getString("text_" + key, "");
                     cell.setTextAndValue("Текст", text.length() == 0 ? "нет" : text.length() > 20 ? text.substring(0, 20) + "…" : text, true);
+                } else if (position == ROW_OPEN_SETTINGS) {
+                    cell.setText("Настройки тегалки", false);
                 } else {
                     PikmiTagAll.Job job = PikmiTagAll.job(currentAccount, dialogId);
-                    cell.setText(job == null ? "Начать теги" : "Остановить (" + job.sent + "/" + job.total + ")", false);
+                    if (position == ROW_STATUS) {
+                        String status = !PikmiTagAll.isEnabled(currentAccount, dialogId) ? "выключена"
+                                : job == null ? "не запущены" : job.total == 0 ? "собираю участников" : job.sent + " из " + job.total;
+                        cell.setTextAndValue("Теги", status, true);
+                    } else {
+                        cell.setText(job == null ? "Запустить" : "Остановить", true);
+                    }
                 }
             }
         }
