@@ -38,6 +38,7 @@ import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.StaticLayout;
+import android.text.TextDirectionHeuristics;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.style.CharacterStyle;
@@ -961,20 +962,15 @@ public class RichMessageLayout {
                 }
                 maxNumWidth = Math.max(maxNumWidth, numWidth);
             }
-            final Rect listPadding = new Rect(padding);
-            if (isRtl()) {
-                listPadding.right += maxNumWidth;
-            } else {
-                listPadding.left += maxNumWidth;
-            }
-
             for (int i = 0; i < list.items.size(); ++i) {
                 final TL_iv.PageListItem item = list.items.get(i);
                 if (item instanceof TL_iv.TL_pageListItemText) {
                     final TL_iv.TL_pageListItemText itemText = (TL_iv.TL_pageListItemText) item;
 
-                    final RichBlock block = new RichTextBlock(this, new Rect(listPadding), maxWidth, formatText(itemText.text, textFlags));
-                    block.setListMarkerWidth(maxNumWidth);
+                    final CharSequence text = formatText(itemText.text, textFlags);
+                    final boolean rtl = isRtl() || TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
+                    final RichBlock block = new RichTextBlock(this, listPadding(padding, maxNumWidth, rtl), maxWidth, text);
+                    block.setListMarkerWidth(maxNumWidth, rtl);
                     if (itemText.checkbox) {
                         block.setCheckbox(itemText.checked, itemText);
                     } else {
@@ -986,12 +982,14 @@ public class RichMessageLayout {
                     final TL_iv.TL_pageListItemBlocks itemBlocks = (TL_iv.TL_pageListItemBlocks) item;
                     if (itemBlocks.blocks.isEmpty()) continue;
 
+                    final boolean rtl = isListItemRtl(itemBlocks.blocks);
+                    final Rect listPadding = listPadding(padding, maxNumWidth, rtl);
                     boolean gotFirstBlock = false;
                     final int itemStart = blocks.size();
                     for (int j = 0; j < itemBlocks.blocks.size(); ++j) {
                         final RichBlock block = emitBlock(itemBlocks.blocks.get(j), level, new Rect(listPadding), textFlags, previousBlockIsParagraph(itemBlocks.blocks, j));
                         if (block != null && !gotFirstBlock) {
-                            block.setListMarkerWidth(maxNumWidth);
+                            block.setListMarkerWidth(maxNumWidth, rtl);
                             if (itemBlocks.checkbox) {
                                 block.setCheckbox(itemBlocks.checked, itemBlocks);
                             } else {
@@ -1001,7 +999,7 @@ public class RichMessageLayout {
                             gotFirstBlock = true;
                         }
                     }
-                    markListMembership(itemStart, blocks.size(), level, false);
+                    markListMembership(itemStart, blocks.size(), level, false, rtl);
                 }
             }
             return null;
@@ -1020,20 +1018,15 @@ public class RichMessageLayout {
                 maxNumWidth = Math.max(maxNumWidth, (int) Math.ceil(markerMeasurePaint.measureText(marker))
                     + dp(ORDERED_LIST_MARKER_START_DP + 8) + checkboxWidth);
             }
-            final Rect listPadding = new Rect(padding);
-            if (isRtl()) {
-                listPadding.right += maxNumWidth;
-            } else {
-                listPadding.left += maxNumWidth;
-            }
-
             for (int i = 0; i < list.items.size(); ++i) {
                 final TL_iv.PageListOrderedItem item = list.items.get(i);
                 if (item instanceof TL_iv.TL_pageListOrderedItemText) {
                     final TL_iv.TL_pageListOrderedItemText itemText = (TL_iv.TL_pageListOrderedItemText) item;
 
-                    final RichBlock block = new RichTextBlock(this, new Rect(listPadding), maxWidth, formatText(itemText.text, textFlags));
-                    block.setListMarkerWidth(maxNumWidth);
+                    final CharSequence text = formatText(itemText.text, textFlags);
+                    final boolean rtl = isRtl() || TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
+                    final RichBlock block = new RichTextBlock(this, listPadding(padding, maxNumWidth, rtl), maxWidth, text);
+                    block.setListMarkerWidth(maxNumWidth, rtl);
                     block.setNum(orderedListMarker(list, itemText, i));
                     if (itemText.checkbox) {
                         block.setCheckbox(itemText.checked, itemText);
@@ -1044,12 +1037,14 @@ public class RichMessageLayout {
                     final TL_iv.TL_pageListOrderedItemBlocks itemBlocks = (TL_iv.TL_pageListOrderedItemBlocks) item;
                     if (itemBlocks.blocks.isEmpty()) continue;
 
+                    final boolean rtl = isListItemRtl(itemBlocks.blocks);
+                    final Rect listPadding = listPadding(padding, maxNumWidth, rtl);
                     boolean gotFirstBlock = false;
                     final int itemStart = blocks.size();
                     for (int j = 0; j < itemBlocks.blocks.size(); ++j) {
                         final RichBlock block = emitBlock(itemBlocks.blocks.get(j), level, new Rect(listPadding), textFlags, previousBlockIsParagraph(itemBlocks.blocks, j));
                         if (block != null && !gotFirstBlock) {
-                            block.setListMarkerWidth(maxNumWidth);
+                            block.setListMarkerWidth(maxNumWidth, rtl);
                             if (itemBlocks.checkbox) {
                                 block.setCheckbox(itemBlocks.checked, itemBlocks);
                             }
@@ -1061,7 +1056,7 @@ public class RichMessageLayout {
                             gotFirstBlock = true;
                         }
                     }
-                    markListMembership(itemStart, blocks.size(), level, true);
+                    markListMembership(itemStart, blocks.size(), level, true, rtl);
                 }
             }
             return null;
@@ -1294,12 +1289,34 @@ public class RichMessageLayout {
         return (index + 1) + ".";
     }
 
-    private void markListMembership(int start, int end, int level, boolean ordered) {
+    private static Rect listPadding(Rect padding, int markerWidth, boolean rtl) {
+        final Rect result = new Rect(padding);
+        if (rtl) {
+            result.right += markerWidth;
+        } else {
+            result.left += markerWidth;
+        }
+        return result;
+    }
+
+    private boolean isListItemRtl(ArrayList<TL_iv.PageBlock> itemBlocks) {
+        if (isRtl()) return true;
+        for (TL_iv.PageBlock block : itemBlocks) {
+            if (block.text == null) continue;
+            final String text = getString(block.text);
+            if (TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length())) return true;
+            if (!TextDirectionHeuristics.FIRSTSTRONG_RTL.isRtl(text, 0, text.length())) return false;
+        }
+        return false;
+    }
+
+    private void markListMembership(int start, int end, int level, boolean ordered, boolean rtl) {
         for (int i = start; i < end; i++) {
             final RichBlock block = blocks.get(i);
             if (block.listLevel == 0) {
                 block.listLevel = level;
                 block.listOrdered = ordered;
+                block.listRtl = rtl;
             }
         }
     }
@@ -1355,7 +1372,7 @@ public class RichMessageLayout {
             }
         }
         final RichBlock last = blocks.get(blocks.size() - 1);
-        if (last.forcesTimeToNewLine()) return getMinWidth();
+        if (last.isRtl() || last.forcesTimeToNewLine()) return getMinWidth();
         return last.getLastLineWidth();
     }
 
@@ -1367,7 +1384,8 @@ public class RichMessageLayout {
                     return true;
             }
         }
-        return blocks.get(blocks.size() - 1).forcesTimeToNewLine();
+        final RichBlock last = blocks.get(blocks.size() - 1);
+        return last.isRtl() || last.forcesTimeToNewLine();
     }
 
     public void setTypingAnimator(MultiLayoutTypingAnimator animator) {
@@ -3432,7 +3450,7 @@ public class RichMessageLayout {
             if (centered) {
                 return (root.getMinWidth() + root.padRight - root.padLeft - text.getMinWidth()) / 2 - padding.left;
             }
-            if (!root.isRtl()) return 0;
+            if (!isRtl()) return 0;
             return root.getMinWidth() + root.padRight - dp(14) - padding.right - padding.left - text.getMinWidth();
         }
 
@@ -3562,7 +3580,7 @@ public class RichMessageLayout {
             if (centered) {
                 return (root.getMinWidth() + root.padRight - root.padLeft - value.getMinWidth()) / 2 - padding.left;
             }
-            if (!root.isRtl()) return 0;
+            if (!isRtl()) return 0;
             return root.getMinWidth() + root.padRight - dp(14) - padding.right - padding.left - value.getMinWidth();
         }
 
@@ -9511,6 +9529,7 @@ public class RichMessageLayout {
         private float numLayoutY;
         private int numLayoutLeft, numLayoutRight;
         private int listMarkerWidth;
+        private boolean listRtl;
         private CheckBoxBase checkbox;
         private float checkboxY;
 
@@ -9729,6 +9748,10 @@ public class RichMessageLayout {
             prevVisible = currVisible;
         }
 
+        protected final boolean isRtl() {
+            return listRtl || root.isRtl();
+        }
+
         public void setNum(String num) {
             root.numTextPaint.setTextSize(dp(SharedConfig.fontSize));
             CharSequence number = num;
@@ -9747,9 +9770,9 @@ public class RichMessageLayout {
             }
             final int markerWidth = listMarkerWidth > 0
                 ? listMarkerWidth
-                : Math.max(root.isRtl() ? padding.right : padding.left, dp(4 + root.fontSize));
+                : Math.max(isRtl() ? padding.right : padding.left, dp(4 + root.fontSize));
             numLayout = new StaticLayout(number, root.numTextPaint, markerWidth,
-                root.isRtl() ? Layout.Alignment.ALIGN_NORMAL : Layout.Alignment.ALIGN_OPPOSITE, 1.0f, 0, false);
+                isRtl() ? Layout.Alignment.ALIGN_NORMAL : Layout.Alignment.ALIGN_OPPOSITE, 1.0f, 0, false);
             numLayoutLeft = dp(4 + root.fontSize);
             numLayoutRight = 0;
             for (int line = 0; line < numLayout.getLineCount(); ++line) {
@@ -9759,8 +9782,9 @@ public class RichMessageLayout {
             updateListMarkerY();
         }
 
-        public void setListMarkerWidth(int width) {
+        public void setListMarkerWidth(int width, boolean rtl) {
             listMarkerWidth = width;
+            listRtl = rtl;
         }
 
         protected final void updateListMarkerY() {
@@ -9803,7 +9827,7 @@ public class RichMessageLayout {
             canvas.save();
             canvas.translate(padding.left, padding.top);
 
-            final boolean rtl = root.isRtl();
+            final boolean rtl = isRtl();
             final float rtlTextRight = root.getMinWidth() + root.padRight - dp(14) - padding.right - padding.left;
 
             if (numLayout != null) {
