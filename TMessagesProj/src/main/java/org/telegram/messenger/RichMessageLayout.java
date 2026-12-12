@@ -9842,8 +9842,11 @@ public class RichMessageLayout {
                     final float centerY = numLayoutY + numLayout.getLineBaseline(0) - dp(SharedConfig.fontSize) * .35f;
                     canvas.drawCircle(centerX, centerY, diameter / 2f, root.numTextPaint);
                 } else if (rtl) {
-                    canvas.translate(rtlTextRight + dp(ORDERED_LIST_MARKER_START_DP)
-                        - numLayoutLeft + (checkbox != null ? dp(26) : 0), numLayoutY);
+                    final int markerStart = dp(ORDERED_LIST_MARKER_START_DP);
+                    final int markerOffset = root.isRtl()
+                        ? markerStart - numLayoutLeft + (checkbox != null ? dp(26) : 0)
+                        : listMarkerWidth - numLayoutRight - markerStart;
+                    canvas.translate(rtlTextRight + markerOffset, numLayoutY);
                     numLayout.draw(canvas);
                 } else {
                     canvas.translate(dp(ORDERED_LIST_MARKER_START_DP) - listMarkerWidth
