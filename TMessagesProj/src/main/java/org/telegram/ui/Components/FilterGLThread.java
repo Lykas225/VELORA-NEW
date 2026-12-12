@@ -394,13 +394,9 @@ public class FilterGLThread extends DispatchQueue {
                 videoHeight /= 2;
             }
             if (videoWidth > maxSide || videoHeight > maxSide) {
-                if (videoWidth > videoHeight) {
-                    videoHeight = (int) (videoHeight / ((float) maxSide / videoWidth));
-                    videoWidth = maxSide;
-                } else {
-                    videoWidth = (int) (videoWidth / ((float) maxSide / videoHeight));
-                    videoHeight = maxSide;
-                }
+                float scale = (float) maxSide / Math.max(videoWidth, videoHeight);
+                videoWidth = Math.round(videoWidth * scale);
+                videoHeight = Math.round(videoHeight * scale);
             }
             renderDataSet = false;
             setRenderData();
