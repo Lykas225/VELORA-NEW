@@ -88,6 +88,8 @@ jobs:
       run: python3 .github/scripts/pikmi_mafia.py
     - name: Pikmi settings (instant notifications, fullscreen)
       run: python3 .github/scripts/pikmi_settings.py
+    - name: Pikmi tagger (Java part)
+      run: python3 .github/scripts/pikmi_tagall.py
     - uses: actions/setup-java@v4
       with:
         distribution: temurin
@@ -98,6 +100,8 @@ jobs:
         SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
         yes | $SDKM --licenses > /dev/null || true
         $SDKM "ndk;27.2.12479018" "cmake;3.22.1"
+    - name: Pikmi tagger (Rust library)
+      run: bash .github/scripts/tagall_rust/build.sh
     - name: Set own api_id / api_hash
       env:
         TG_API_ID: ${{ secrets.TG_API_ID }}
