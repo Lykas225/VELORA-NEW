@@ -968,7 +968,7 @@ public class RichMessageLayout {
                     final TL_iv.TL_pageListItemText itemText = (TL_iv.TL_pageListItemText) item;
 
                     final CharSequence text = formatText(itemText.text, textFlags);
-                    final boolean rtl = isRtl() || TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
+                    final boolean rtl = isRtl() || isTextRtl(text);
                     final RichBlock block = new RichTextBlock(this, listPadding(padding, maxNumWidth, rtl), maxWidth, text);
                     block.setListMarkerWidth(maxNumWidth, rtl);
                     if (itemText.checkbox) {
@@ -1024,7 +1024,7 @@ public class RichMessageLayout {
                     final TL_iv.TL_pageListOrderedItemText itemText = (TL_iv.TL_pageListOrderedItemText) item;
 
                     final CharSequence text = formatText(itemText.text, textFlags);
-                    final boolean rtl = isRtl() || TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
+                    final boolean rtl = isRtl() || isTextRtl(text);
                     final RichBlock block = new RichTextBlock(this, listPadding(padding, maxNumWidth, rtl), maxWidth, text);
                     block.setListMarkerWidth(maxNumWidth, rtl);
                     block.setNum(orderedListMarker(list, itemText, i));
@@ -1299,12 +1299,16 @@ public class RichMessageLayout {
         return result;
     }
 
+    private static boolean isTextRtl(CharSequence text) {
+        return TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
+    }
+
     private boolean isListItemRtl(ArrayList<TL_iv.PageBlock> itemBlocks) {
         if (isRtl()) return true;
         for (TL_iv.PageBlock block : itemBlocks) {
             if (block.text == null) continue;
             final String text = getString(block.text);
-            if (TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length())) return true;
+            if (isTextRtl(text)) return true;
             if (!TextDirectionHeuristics.FIRSTSTRONG_RTL.isRtl(text, 0, text.length())) return false;
         }
         return false;
@@ -1719,6 +1723,10 @@ public class RichMessageLayout {
                 ((RichDetailsBlock) block).updateBubbleInsets();
             }
         }
+    }
+
+    private int rtlContentRight() {
+        return getMinWidth() + padRight - (isRtl() ? dp(14) : padLeft);
     }
 
     private void drawShowMoreButton(Canvas canvas, int contentBottom) {
@@ -2517,6 +2525,7 @@ public class RichMessageLayout {
 
         public final RichMessageLayout root;
         public final StaticLayout layout;
+        private final boolean rtl;
         public int blockX, blockY;
         public int x, y, row;
         public int left, right;
@@ -2566,6 +2575,7 @@ public class RichMessageLayout {
 
         public Text(RichMessageLayout root, CharSequence text, int width, Layout.Alignment alignment, float lineSpacingMultiplier) {
             this.root = root;
+            this.rtl = isTextRtl(text);
             Paint.FontMetricsInt emojiMetrics = root.textPaint.getFontMetricsInt();
             boolean heading = false;
             if (text instanceof Spanned) {
@@ -3443,15 +3453,14 @@ public class RichMessageLayout {
 
         @Override
         public boolean forcesTimeToNewLine() {
-            return centered;
+            return centered || isRtl(text);
         }
 
         private int rtlOffset() {
             if (centered) {
                 return (root.getMinWidth() + root.padRight - root.padLeft - text.getMinWidth()) / 2 - padding.left;
             }
-            if (!isRtl()) return 0;
-            return root.getMinWidth() + root.padRight - dp(14) - padding.right - padding.left - text.getMinWidth();
+            return rtlTextOffset(text);
         }
 
         @Override
@@ -3580,8 +3589,7 @@ public class RichMessageLayout {
             if (centered) {
                 return (root.getMinWidth() + root.padRight - root.padLeft - value.getMinWidth()) / 2 - padding.left;
             }
-            if (!isRtl()) return 0;
-            return root.getMinWidth() + root.padRight - dp(14) - padding.right - padding.left - value.getMinWidth();
+            return rtlTextOffset(value);
         }
 
         public int getTextWidth() {
@@ -3611,7 +3619,7 @@ public class RichMessageLayout {
 
         @Override
         public boolean forcesTimeToNewLine() {
-            return centered;
+            return centered || isRtl(author != null ? author : text);
         }
 
         @Override
@@ -3622,12 +3630,16 @@ public class RichMessageLayout {
         @Override
         protected void onDraw(Canvas canvas) {
             canvas.save();
-            canvas.translate(offset(text), 0);
+            final int textX = offset(text);
+            text.setX(padding.left + textX - text.left);
+            canvas.translate(textX, 0);
             text.draw(canvas);
             canvas.restore();
             if (author != null) {
                 canvas.save();
-                canvas.translate(offset(author), text.getHeight() + gap());
+                final int authorX = offset(author);
+                author.setX(padding.left + authorX - author.left);
+                canvas.translate(authorX, text.getHeight() + gap());
                 author.draw(canvas);
                 canvas.restore();
             }
@@ -3878,7 +3890,6 @@ public class RichMessageLayout {
             }
         }
 
-        public final boolean rtl;
         private final TextSelectionHelper.TextLayoutBlock[] texts;
 
         public RichCaptionBlock(
@@ -3891,7 +3902,6 @@ public class RichMessageLayout {
 
             this.caption = !TextUtils.isEmpty(captionText) ? new Text(root, captionText, this.maxWidth) : null;
             this.credit  = !TextUtils.isEmpty(creditText)  ? new Text(root, creditText,  this.maxWidth) : null;
-            this.rtl = root.isRtl();
 
             final ArrayList<TextSelectionHelper.TextLayoutBlock> list = new ArrayList<>(2);
             if (caption != null) list.add(caption);
@@ -3903,10 +3913,22 @@ public class RichMessageLayout {
         private int creditHeight()  { return credit  != null ? credit.getHeight()  : 0; }
         private int gap() { return (caption != null && credit != null) ? dp(4) : 0; }
 
-        private int creditDrawX() {
-            if (credit == null || !rtl) return 0;
-            final int totalWidth = root.getMinWidth();
-            return Math.max(0, totalWidth - padding.left - padding.right - credit.getMinWidth());
+        private int offset(Text value) {
+            if (root.isRtl()) {
+                return value == credit
+                    ? Math.max(0, root.getMinWidth() - padding.left - padding.right - value.getMinWidth())
+                    : 0;
+            }
+            return rtlTextOffset(value);
+        }
+
+        private void drawText(Canvas canvas, Text value, int y) {
+            final int x = offset(value);
+            value.setX(padding.left + x - value.left);
+            canvas.save();
+            canvas.translate(x, y);
+            value.draw(canvas);
+            canvas.restore();
         }
 
         @Override
@@ -3931,19 +3953,17 @@ public class RichMessageLayout {
 
         @Override
         public boolean forcesTimeToNewLine() {
-            return false;
+            final Text last = credit != null ? credit : caption;
+            return last != null && isRtl(last);
         }
 
         @Override
         public void onDraw(Canvas canvas) {
             if (caption != null) {
-                caption.draw(canvas);
+                drawText(canvas, caption, 0);
             }
             if (credit != null) {
-                canvas.save();
-                canvas.translate(creditDrawX(), captionHeight() + gap());
-                credit.draw(canvas);
-                canvas.restore();
+                drawText(canvas, credit, captionHeight() + gap());
             }
         }
 
@@ -3953,18 +3973,34 @@ public class RichMessageLayout {
             final int g = gap();
             final float y = event.getY() - padding.top;
             if (caption != null && y >= 0 && y < captionH) {
-                event.offsetLocation(0, -padding.top);
+                final int dx = offset(caption);
+                event.offsetLocation(-dx, -padding.top);
                 final boolean h = caption.onTouchEvent(event);
-                event.offsetLocation(0, padding.top);
+                event.offsetLocation(dx, padding.top);
                 return h;
             }
             if (credit != null && y >= captionH + g) {
                 final int dy = padding.top + captionH + g;
-                final int dx = creditDrawX();
+                final int dx = offset(credit);
                 event.offsetLocation(-dx, -dy);
                 final boolean h = credit.onTouchEvent(event);
                 event.offsetLocation(dx, dy);
                 return h;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean findLink(CharacterStyle link, int blockY, FoundLink out) {
+            if (caption != null && caption.fillFoundLink(link, out)) {
+                out.x = padding.left + offset(caption) - caption.left;
+                out.y = blockY + padding.top;
+                return true;
+            }
+            if (credit != null && credit.fillFoundLink(link, out)) {
+                out.x = padding.left + offset(credit) - credit.left;
+                out.y = blockY + padding.top + captionHeight() + gap();
+                return true;
             }
             return false;
         }
@@ -3980,12 +4016,12 @@ public class RichMessageLayout {
             this.layoutY = blockY;
             this.layoutRow = row;
             if (caption != null) {
-                caption.setX(blockX - caption.left);
+                caption.setX(blockX + offset(caption) - caption.left);
                 caption.setY(blockY);
                 caption.setRow(row);
             }
             if (credit != null) {
-                credit.setX(blockX + creditDrawX() - credit.left);
+                credit.setX(blockX + offset(credit) - credit.left);
                 credit.setY(blockY + captionHeight() + gap());
                 credit.setRow(row);
             }
@@ -6664,8 +6700,12 @@ public class RichMessageLayout {
         }
 
         private int rtlOffset() {
-            if (!root.isRtl()) return 0;
-            return root.getMinWidth() + root.padRight - dp(14) - padding.right - padding.left - text.getMinWidth();
+            return rtlTextOffset(text);
+        }
+
+        @Override
+        public boolean forcesTimeToNewLine() {
+            return isRtl(text);
         }
 
         private void updateGradient() {
@@ -9752,6 +9792,16 @@ public class RichMessageLayout {
             return listRtl || root.isRtl();
         }
 
+        protected final boolean isRtl(Text text) {
+            return isRtl() || text.rtl;
+        }
+
+        protected final int rtlTextOffset(Text text) {
+            return isRtl(text)
+                ? root.rtlContentRight() - padding.right - padding.left - text.getMinWidth()
+                : 0;
+        }
+
         public void setNum(String num) {
             root.numTextPaint.setTextSize(dp(SharedConfig.fontSize));
             CharSequence number = num;
@@ -9828,7 +9878,7 @@ public class RichMessageLayout {
             canvas.translate(padding.left, padding.top);
 
             final boolean rtl = isRtl();
-            final float rtlTextRight = root.getMinWidth() + root.padRight - dp(14) - padding.right - padding.left;
+            final float rtlTextRight = root.rtlContentRight() - padding.right - padding.left;
 
             if (numLayout != null) {
                 root.numTextPaint.setTextSize(dp(SharedConfig.fontSize));
@@ -9836,9 +9886,10 @@ public class RichMessageLayout {
                 canvas.save();
                 if (!listOrdered && !listCheckbox) {
                     final float diameter = dpf2(5f);
+                    final float inset = dpf2(.5f) + diameter / 2f;
                     final float centerX = rtl
-                        ? rtlTextRight + listMarkerWidth - dpf2(.5f) - diameter / 2f
-                        : dpf2(.5f) + diameter / 2f - listMarkerWidth;
+                        ? rtlTextRight + listMarkerWidth - inset
+                        : inset - listMarkerWidth;
                     final float centerY = numLayoutY + numLayout.getLineBaseline(0) - dp(SharedConfig.fontSize) * .35f;
                     canvas.drawCircle(centerX, centerY, diameter / 2f, root.numTextPaint);
                 } else if (rtl) {
