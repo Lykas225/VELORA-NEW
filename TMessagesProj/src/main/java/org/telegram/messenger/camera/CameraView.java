@@ -106,6 +106,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
     private float scaleX, scaleY;
     private Size[] previewSize = new Size[2];
     private Size[] pictureSize = new Size[2];
+    private PhotoFraming photoFraming;
     CameraInfo[] info = new CameraInfo[2];
     private boolean mirror;
     private boolean lazy;
@@ -505,12 +506,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
                 frameWidth = previewSize[0].getHeight();
                 frameHeight = previewSize[0].getWidth();
             }
-            float s;
-            if (fit) {
-                s = Math.min(width / (float) frameWidth, height / (float) frameHeight);
-            } else {
-                s = Math.max(width / (float) frameWidth, height / (float) frameHeight);
-            }
+            float s = PhotoFraming.scale(width, height, frameWidth, frameHeight, fit, photoFraming);
             blurredStubView.getLayoutParams().width = textureView.getLayoutParams().width = (int) (s * frameWidth);
             blurredStubView.getLayoutParams().height = textureView.getLayoutParams().height = (int) (s * frameHeight);
         }
@@ -532,6 +528,10 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
     }
 
     public float getTextureHeight(float width, float height) {
+        return getTextureHeight(width, height, false);
+    }
+
+    public float getTextureHeight(float width, float height, boolean fit) {
         if (previewSize[0] == null || cameraSession[0] == null) {
             return height;
         }
@@ -544,7 +544,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
             frameWidth = previewSize[0].getHeight();
             frameHeight = previewSize[0].getWidth();
         }
-        float s = Math.max(width / (float) frameWidth , height / (float) frameHeight);
+        float s = PhotoFraming.scale(width, height, frameWidth, frameHeight, fit, photoFraming);
         return (int) (s * frameHeight);
     }
 
@@ -708,6 +708,10 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
         return false;
     }
 
+    protected boolean usePhotoFraming() {
+        return false;
+    }
+
     private void updateCameraInfoSize(int i) {
         ArrayList<CameraInfo> cameraInfos = CameraController.getInstance().getCameras();
         if (cameraInfos == null) {
@@ -779,6 +783,14 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
 
         previewSize[i] = CameraController.chooseOptimalSize(info[i].getPreviewSizes(), wantedWidth, wantedHeight, aspectRatio, isStory);
         pictureSize[i] = CameraController.chooseOptimalSize(info[i].getPictureSizes(), photoMaxWidth, photoMaxHeight, aspectRatio, false);
+        if (i == 0) {
+            photoFraming = usePhotoFraming() ? PhotoFraming.choose(
+                    info[i].getPreviewSizes(), info[i].getPictureSizes(), previewSize[i], photoMaxWidth) : null;
+            if (photoFraming != null) {
+                previewSize[i] = photoFraming.preview;
+                pictureSize[i] = photoFraming.picture;
+            }
+        }
 
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("camera preview " + previewSize[0]);
@@ -917,8 +929,13 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
     private Rect calculateTapArea(float x, float y, float coefficient) {
         int areaSize = Float.valueOf(focusAreaSize * coefficient).intValue();
 
-        int left = clamp((int) x - areaSize / 2, 0, getWidth() - areaSize);
-        int top = clamp((int) y - areaSize / 2, 0, getHeight() - areaSize);
+        int width = fit ? textureView.getWidth() : getWidth();
+        int height = fit ? textureView.getHeight() : getHeight();
+        if (fit) {
+            areaSize = Math.min(areaSize, Math.min(width, height));
+        }
+        int left = clamp((int) x - areaSize / 2, 0, width - areaSize);
+        int top = clamp((int) y - areaSize / 2, 0, height - areaSize);
 
         RectF rectF = new RectF(left, top, left + areaSize, top + areaSize);
         matrix.mapRect(rectF);
@@ -937,6 +954,14 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
     }
 
     public void focusToPoint(int x, int y, boolean visible) {
+        if (fit) {
+            // Meter in texture coordinates, but keep the indicator under the finger.
+            if (x >= textureView.getLeft() && x < textureView.getRight()
+                    && y >= textureView.getTop() && y < textureView.getBottom()) {
+                focusToPoint(0, x - textureView.getLeft(), y - textureView.getTop(), x, y, visible);
+            }
+            return;
+        }
         focusToPoint(0, x, y, x, y, visible);
     }
 
@@ -2352,7 +2377,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
         private File videoFile;
         private File fileToWrite;
         private boolean writingToDifferentFile;
-        private int videoBitrate;
+        private Size videoFallbackSize;
         private boolean videoConvertFirstWrite = true;
         private boolean blendEnabled;
 
@@ -2513,25 +2538,20 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
                 model = "";
             }
 
-            Size pictureSize;
-            int bitrate;
-            pictureSize = previewSize[0];
-            if (Math.min(pictureSize.mHeight, pictureSize.mWidth) >= 720) {
-                bitrate = 3500000;
-            } else {
-                bitrate = 1800000;
-            }
-
+            final Size frameSize = previewSize[0];
+            final PhotoFraming framing = photoFraming;
+            final Size fallback = framing != null ? framing.videoFallbackSize() : null;
             videoFile = outputFile;
 
             if (cameraSession[0].getWorldAngle() == 90 || cameraSession[0].getWorldAngle() == 270) {
-                videoWidth = pictureSize.getWidth();
-                videoHeight = pictureSize.getHeight();
+                videoWidth = frameSize.getWidth();
+                videoHeight = frameSize.getHeight();
+                videoFallbackSize = fallback;
             } else {
-                videoWidth = pictureSize.getHeight();
-                videoHeight = pictureSize.getWidth();
+                videoWidth = frameSize.getHeight();
+                videoHeight = frameSize.getWidth();
+                videoFallbackSize = fallback != null ? new Size(fallback.getHeight(), fallback.getWidth()) : null;
             }
-            videoBitrate = bitrate;
             sharedEglContext = sharedContext;
             synchronized (sync) {
                 if (running) {
@@ -3016,10 +3036,15 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
                 }
                 firstEncode = true;
 
+                if (videoFallbackSize != null && !videoEncoder.getCodecInfo().getCapabilitiesForType(outputMimeType)
+                        .getVideoCapabilities().isSizeSupported(videoWidth, videoHeight)) {
+                    videoWidth = videoFallbackSize.getWidth();
+                    videoHeight = videoFallbackSize.getHeight();
+                }
                 MediaFormat format = MediaFormat.createVideoFormat(outputMimeType, videoWidth, videoHeight);
 
                 format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-                format.setInteger(MediaFormat.KEY_BIT_RATE, videoBitrate);
+                format.setInteger(MediaFormat.KEY_BIT_RATE, Math.min(videoWidth, videoHeight) >= 720 ? 3500000 : 1800000);
                 format.setInteger(MediaFormat.KEY_FRAME_RATE, FRAME_RATE);
                 format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, IFRAME_INTERVAL);
 
@@ -3116,6 +3141,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
                 throw new RuntimeException("eglMakeCurrent failed");
             }
             GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+            GLES20.glViewport(0, 0, videoWidth, videoHeight);
 
             float tX = 1.0f / scaleX / 2.0f;
             float tY = 1.0f / scaleY / 2.0f;
