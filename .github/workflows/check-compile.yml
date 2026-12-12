@@ -9,6 +9,8 @@ jobs:
       with:
         submodules: recursive
         fetch-depth: 50
+    - name: Restore base shadow ban integration
+      run: python3 .github/scripts/shadowban_base.py
     - name: Add shadow ban list menu
       run: python3 .github/scripts/shadowban_list.py
     - name: Shadow ban - hide from typing, seen, replies, reactions
@@ -74,6 +76,8 @@ jobs:
       run: python3 .github/scripts/pikmi_cleanup_menu.py
     - name: Save one-time photos and videos
       run: python3 .github/scripts/pikmi_savemedia.py
+    - name: Pikmi settings (instant notifications, fullscreen)
+      run: python3 .github/scripts/pikmi_settings.py
     - uses: actions/setup-java@v4
       with:
         distribution: temurin
