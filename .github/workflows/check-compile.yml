@@ -76,6 +76,16 @@ jobs:
       run: python3 .github/scripts/pikmi_cleanup_menu.py
     - name: Save one-time photos and videos
       run: python3 .github/scripts/pikmi_savemedia.py
+    - name: Forward voice/round as own
+      run: python3 .github/scripts/pikmi_forward_as_own.py
+    - name: Show seconds in timestamps
+      run: python3 .github/scripts/pikmi_time_seconds.py
+    - name: Pikmi AI
+      run: python3 .github/scripts/pikmi_ai.py
+    - name: Pikmi Ghost
+      run: python3 .github/scripts/pikmi_ghost.py
+    - name: Pikmi Mafia module
+      run: python3 .github/scripts/pikmi_mafia.py
     - name: Pikmi settings (instant notifications, fullscreen)
       run: python3 .github/scripts/pikmi_settings.py
     - uses: actions/setup-java@v4
