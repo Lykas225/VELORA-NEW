@@ -3189,8 +3189,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             proxyDrawable = new ProxyDrawable(context);
             proxyMenuSubItem = new ActionBarMenuSubItem(context, false, true, resourceProvider);
             proxyMenuSubItem.setItemHeight(56);
-            proxyMenuSubItem.setTextAndIcon(getString(R.string.MenuProxyTitle), 0, proxyDrawable);
-            proxyMenuSubItem.setContentDescription(getString(R.string.ProxySettings));
+            proxyMenuSubItem.setTextAndIcon("WARP", 0, proxyDrawable);
+            proxyMenuSubItem.setContentDescription("WARP");
 
             passcodeItem = menu.addItem(1, R.drawable.outline_header_lock_24);
             passcodeItem.setContentDescription(getString(R.string.AccDescrPasscodeLock));
@@ -13694,7 +13694,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             ThemeBind.textColor(proxyMenuSubItem.subtextView, Theme.key_groupcreate_sectionText, getResourceProvider());
             proxyMenuSubItem.setOnClickListener(v -> {
                 io.dismiss();
-                presentFragment(new ProxyListActivity());
+                presentFragment(new WarpSettingsActivity());
             });
 
             final SharedPreferences preferences = ApplicationLoader.applicationContext

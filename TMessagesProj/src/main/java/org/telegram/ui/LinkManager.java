@@ -1039,7 +1039,7 @@ public class LinkManager {
             }
 
             if (!TextUtils.isEmpty(third) && "proxy".equalsIgnoreCase(second)) {
-                presentFragment(new ProxyListActivity());
+                presentFragment(new WarpSettingsActivity());
 
                 if ("use-proxy".equalsIgnoreCase(third))
                     scrollTo("useProxyRow");

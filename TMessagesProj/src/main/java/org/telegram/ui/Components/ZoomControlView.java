@@ -6,6 +6,10 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.util.Property;
 import android.view.HapticFeedbackConstants;
@@ -231,6 +235,8 @@ public class ZoomControlView extends View {
         int cy = getMeasuredHeight() / 2;
         boolean isPortrait = getMeasuredWidth() > getMeasuredHeight();
 
+        drawGlassCapsule(canvas, isPortrait);
+
         if (isPortrait) {
             minusCx = AndroidUtilities.dp(16 + 25);
             minusCy = cy;
@@ -284,5 +290,27 @@ public class ZoomControlView extends View {
         int size = drawable.getIntrinsicWidth();
         drawable.setBounds(knobX - size / 2, knobY - size / 2, knobX + size / 2, knobY + size / 2);
         drawable.draw(canvas);
+    }
+
+    // Glass look for the zoom bar. The camera preview under it cannot be sampled, so there is
+    // no refraction here: a tinted capsule with the same 45 degree rim light as the glass shader.
+    private final Paint glassFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glassRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF glassRect = new RectF();
+
+    private void drawGlassCapsule(Canvas canvas, boolean isPortrait) {
+        final float half = AndroidUtilities.dp(18);
+        if (isPortrait) {
+            glassRect.set(AndroidUtilities.dp(22), getMeasuredHeight() / 2f - half, getMeasuredWidth() - AndroidUtilities.dp(22), getMeasuredHeight() / 2f + half);
+        } else {
+            glassRect.set(getMeasuredWidth() / 2f - half, AndroidUtilities.dp(22), getMeasuredWidth() / 2f + half, getMeasuredHeight() - AndroidUtilities.dp(22));
+        }
+        glassFillPaint.setColor(0x33000000);
+        canvas.drawRoundRect(glassRect, half, half, glassFillPaint);
+        glassRimPaint.setStyle(Paint.Style.STROKE);
+        glassRimPaint.setStrokeWidth(AndroidUtilities.dpf2(1));
+        glassRimPaint.setShader(new LinearGradient(glassRect.left, glassRect.top, glassRect.left + half * 3, glassRect.top + half * 3,
+                new int[]{0x99ffffff, 0x22ffffff, 0x66ffffff}, null, Shader.TileMode.MIRROR));
+        canvas.drawRoundRect(glassRect, half, half, glassRimPaint);
     }
 }

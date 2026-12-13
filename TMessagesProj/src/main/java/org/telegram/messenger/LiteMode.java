@@ -344,6 +344,15 @@ public class LiteMode {
 
         int prevValue = value;
         value = preferences.getInt("lite_mode6", defaultValue);
+        // CHaGRAM: liquid glass is on by default, once, so the user can still switch it off
+        if (!preferences.getBoolean("chagram_glass_default", false)) {
+            SharedPreferences.Editor editor = preferences.edit().putBoolean("chagram_glass_default", true);
+            if (Build.VERSION.SDK_INT >= 33 && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW) {
+                value |= FLAG_LIQUID_GLASS;
+                editor.putInt("lite_mode6", value);
+            }
+            editor.apply();
+        }
         if (loaded) {
             onFlagsUpdate(prevValue, value);
         }
