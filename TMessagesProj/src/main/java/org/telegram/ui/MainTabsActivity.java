@@ -83,6 +83,8 @@ import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.ui.Components.glass.GlassTabView;
+import org.telegram.chagram.glass.LiquidGlass;
+import org.telegram.chagram.glass.LiquidTabsView;
 import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.Wallet.WalletActivity;
 
@@ -437,6 +439,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
         tabsView.setBackground(tabsViewBackground);
 
+        final boolean liquidTabsAvailable = iBlur3SourceTabGlass != null && LiquidGlass.isAvailable(context);
+
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
         iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
 
@@ -451,6 +455,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewWrapper.setOnClickListener(v -> {});
         tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         tabsViewWrapper.setClipToPadding(false);
+
+        liquidTabs = null;
+        if (liquidTabsAvailable) {
+            liquidTabs = new LiquidTabsView(context, iBlur3SourceTabGlass, contentView, tabsView);
+            liquidTabs.setContainerColor(getThemedColor(Theme.key_windowBackgroundWhite));
+            liquidTabs.setSelection(this::getLiquidSelection, dp(DialogsActivity.MAIN_TABS_MARGIN));
+            // behind the tabs, whose own glass and selector give way to the library's
+            tabsViewWrapper.addView(liquidTabs, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM));
+            tabsView.setBackground(null);
+            for (GlassTabView tab : tabs) {
+                tab.setSkipDrawSelector(true);
+            }
+        }
         contentView.addView(tabsViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
 
         updateLayoutWrapper = new UpdateLayoutWrapper(context);
@@ -933,7 +950,31 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     public GlassTabView[] tabs;
 
+    private LiquidTabsView liquidTabs;
+    private float liquidPosition = -1;
+
+    /** Left and width of the lens inside the tab bar, between two tabs while a page is dragged. */
+    private void getLiquidSelection(float[] out) {
+        liquidTabs.setContainerColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        final float position = liquidPosition < 0 ? viewPager.getCurrentPosition() : liquidPosition;
+        float left = 0, width = 0, total = 0;
+        for (int index = 0; index < tabs.length; index++) {
+            final float weight = Math.max(0, 1f - Math.abs(indexToPosition(index) - position));
+            if (weight > 0 && tabs[index].getVisibility() == View.VISIBLE) {
+                left += tabs[index].getX() * weight;
+                width += tabs[index].getWidth() * weight;
+                total += weight;
+            }
+        }
+        out[0] = total > 0 ? left / total : 0;
+        out[1] = total > 0 ? width / total : 0;
+    }
+
     public void selectTab(int position, boolean animated) {
+        liquidPosition = position;
+        if (liquidTabs != null) {
+            liquidTabs.invalidate();
+        }
         for (int a = 0; a < tabs.length; a++) {
             GlassTabView tab = tabs[a];
             tab.setSelected(indexToPosition(a) == position, animated);
@@ -941,6 +982,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     public void setGestureSelectedOverride(float animatedPosition, boolean allow) {
+        liquidPosition = allow ? animatedPosition : viewPager.getCurrentPosition();
         for (int index = 0; index < tabs.length; index++) {
             final int position = indexToPosition(index);
             final float visibility = Math.max(0, 1f - Math.abs(position - animatedPosition));

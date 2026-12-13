@@ -15,11 +15,15 @@ import android.util.Property;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.FrameLayout;
+
+import org.telegram.chagram.glass.LiquidGlass;
+import org.telegram.chagram.glass.LiquidSliderView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 
-public class ZoomControlView extends View {
+public class ZoomControlView extends FrameLayout {
 
     private Drawable minusDrawable;
     private Drawable plusDrawable;
@@ -81,6 +85,61 @@ public class ZoomControlView extends View {
         filledProgressDrawable = context.getResources().getDrawable(R.drawable.zoom_slide_a);
         knobDrawable = context.getResources().getDrawable(R.drawable.zoom_round);
         pressedKnobDrawable = context.getResources().getDrawable(R.drawable.zoom_round_b);
+        setWillNotDraw(false);
+
+        if (LiquidGlass.isAvailable(context)) {
+            liquidSlider = new LiquidSliderView(context);
+            liquidSlider.setListener(value -> {
+                zoom = value;
+                if (delegate != null) {
+                    delegate.didSetZoom(value);
+                }
+            });
+            addView(liquidSlider);
+        }
+    }
+
+    private LiquidSliderView liquidSlider;
+    private boolean liquidTouch;
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        setMeasuredDimension(getDefaultSize(getSuggestedMinimumWidth(), widthMeasureSpec), getDefaultSize(getSuggestedMinimumHeight(), heightMeasureSpec));
+        if (liquidSlider != null) {
+            final int length = Math.max(0, Math.max(getMeasuredWidth(), getMeasuredHeight()) - AndroidUtilities.dp(118));
+            final int thickness = Math.min(getMeasuredWidth(), getMeasuredHeight());
+            liquidSlider.measure(MeasureSpec.makeMeasureSpec(length, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(thickness, MeasureSpec.EXACTLY));
+        }
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        if (liquidSlider != null) {
+            // centered between the buttons; turned on its side for the vertical bar
+            final int w = liquidSlider.getMeasuredWidth(), h = liquidSlider.getMeasuredHeight();
+            final int x = (right - left - w) / 2, y = (bottom - top - h) / 2;
+            liquidSlider.layout(x, y, x + w, y + h);
+            liquidSlider.setRotation(right - left > bottom - top ? 0 : 90);
+        }
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        // seen here and not in onInterceptTouchEvent, which the slider can switch off while dragging
+        if (liquidSlider != null) {
+            final int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                liquidTouch = true;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                liquidTouch = false;
+            }
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent event) {
+        return liquidSlider != null && !enabledTouch;
     }
 
     public float getZoom() {
@@ -205,7 +264,7 @@ public class ZoomControlView extends View {
     }
 
     public boolean isTouch() {
-        return pressed || knobPressed;
+        return pressed || knobPressed || liquidTouch;
     }
 
     private boolean animateToZoom(float zoom) {
@@ -236,6 +295,9 @@ public class ZoomControlView extends View {
         boolean isPortrait = getMeasuredWidth() > getMeasuredHeight();
 
         drawGlassCapsule(canvas, isPortrait);
+        if (liquidSlider != null) {
+            liquidSlider.setValue(zoom);
+        }
 
         if (isPortrait) {
             minusCx = AndroidUtilities.dp(16 + 25);
@@ -264,6 +326,10 @@ public class ZoomControlView extends View {
         minusDrawable.draw(canvas);
         plusDrawable.setBounds(plusCx - AndroidUtilities.dp(7), plusCy - AndroidUtilities.dp(7), plusCx + AndroidUtilities.dp(7), plusCy + AndroidUtilities.dp(7));
         plusDrawable.draw(canvas);
+
+        if (liquidSlider != null) {
+            return; // the track and the knob are the library's
+        }
 
         int totalX = progressEndX - progressStartX;
         int totalY = progressEndY - progressStartY;
