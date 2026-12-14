@@ -83,6 +83,8 @@ import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.ui.Components.glass.GlassTabView;
+import org.telegram.chagram.glass.LiquidGlass;
+import org.telegram.chagram.glass.LiquidTabsView;
 import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.Wallet.WalletActivity;
 
@@ -437,6 +439,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
         tabsView.setBackground(tabsViewBackground);
 
+        final boolean liquidTabsAvailable = iBlur3SourceTabGlass != null && LiquidGlass.isAvailable(context);
+
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
         iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
 
@@ -451,6 +455,20 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewWrapper.setOnClickListener(v -> {});
         tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         tabsViewWrapper.setClipToPadding(false);
+
+        liquidTabs = null;
+        if (liquidTabsAvailable) {
+            liquidTabs = new LiquidTabsView(context, iBlur3SourceTabGlass, contentView, tabsView);
+            liquidTabs.setSelection(this::getLiquidSelectedTab, dp(DialogsActivity.MAIN_TABS_MARGIN));
+            tabsView.setDrawnByLiquid(liquidTabs::refresh);
+            tabsViewWrapper.setClipChildren(false);
+            // above the tabs, which stop drawing themselves: the library draws them into its glass
+            tabsViewWrapper.addView(liquidTabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM));
+            tabsView.setBackground(null);
+            for (GlassTabView tab : tabs) {
+                tab.setSkipDrawSelector(true);
+            }
+        }
         contentView.addView(tabsViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
 
         updateLayoutWrapper = new UpdateLayoutWrapper(context);
@@ -933,7 +951,24 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     public GlassTabView[] tabs;
 
+    private LiquidTabsView liquidTabs;
+    private float liquidPosition = -1;
+
+    private View getLiquidSelectedTab() {
+        final int position = Math.round(liquidPosition < 0 ? viewPager.getCurrentPosition() : liquidPosition);
+        for (int index = 0; index < tabs.length; index++) {
+            if (indexToPosition(index) == position && tabs[index].getVisibility() == View.VISIBLE) {
+                return tabs[index];
+            }
+        }
+        return null;
+    }
+
     public void selectTab(int position, boolean animated) {
+        liquidPosition = position;
+        if (liquidTabs != null) {
+            liquidTabs.invalidate();
+        }
         for (int a = 0; a < tabs.length; a++) {
             GlassTabView tab = tabs[a];
             tab.setSelected(indexToPosition(a) == position, animated);
@@ -941,6 +976,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     public void setGestureSelectedOverride(float animatedPosition, boolean allow) {
+        liquidPosition = allow ? animatedPosition : viewPager.getCurrentPosition();
         for (int index = 0; index < tabs.length; index++) {
             final int position = indexToPosition(index);
             final float visibility = Math.max(0, 1f - Math.abs(position - animatedPosition));
@@ -1202,7 +1238,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         // goes through checkOptionalTabs(), which moves the pages with them
         checkOptionalTabs();
 
+        checkSubscriptionGate();
+
         return super.onFragmentCreate();
+    }
+
+    // CHaGRAM: the chat list is reachable only once the account is subscribed to the app's channel
+    private void checkSubscriptionGate() {
+        org.telegram.chagram.gate.SubGate.check(currentAccount, result -> org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
+            if (isFinishing() || result != org.telegram.chagram.gate.SubGate.Status.NOT_SUBSCRIBED) {
+                return;
+            }
+            presentFragment(new org.telegram.ui.SubGateFragment(), false, true);
+        }));
     }
 
     private boolean destroyed;

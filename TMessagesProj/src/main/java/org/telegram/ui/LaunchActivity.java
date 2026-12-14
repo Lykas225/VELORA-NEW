@@ -8521,10 +8521,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                         lastFragment = mainFragmentsStack.get(mainFragmentsStack.size() - 1);
                     }
                 }
-                if (lastFragment instanceof ProxyListActivity || lastFragment instanceof ProxySettingsActivity) {
+                if (lastFragment instanceof WarpSettingsActivity || lastFragment instanceof ProxyListActivity || lastFragment instanceof ProxySettingsActivity) {
                     return;
                 }
-                presentFragment(new ProxyListActivity());
+                presentFragment(new WarpSettingsActivity());
             };
         }
         actionBarLayout.setTitleOverlayText(title, titleId, action);

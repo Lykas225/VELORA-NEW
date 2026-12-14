@@ -16704,6 +16704,9 @@ public class MessagesController extends BaseController implements NotificationCe
             if (BuildVars.LOGS_ENABLED && baseUpdate != null) {
                 FileLog.d("process update " + baseUpdate.getClass().getSimpleName());
             }
+            if (baseUpdate instanceof TL_update.TL_updateLoginToken) {
+                org.telegram.ui.ChagramLogin.onLoginTokenUpdate(currentAccount);
+            }
             if (baseUpdate instanceof TL_update.TL_updateNewMessage || baseUpdate instanceof TL_update.TL_updateNewChannelMessage || baseUpdate instanceof TL_update.TL_updateNewScheduledMessage) {
                 TLRPC.Message message;
                 if (baseUpdate instanceof TL_update.TL_updateNewMessage) {

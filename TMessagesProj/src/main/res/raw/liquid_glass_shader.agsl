@@ -21,27 +21,55 @@ half4 srcOver(half4 src, half4 dst) {
     return half4(outRGB, outA);
 }
 
+// Lens profile, depth, dispersion and rim light are adapted from Kyant0/AndroidLiquidGlass
+// (Backdrop), Copyright 2025 Kyant, Apache License 2.0. Modified for Telegram's RenderNode pipeline.
+float circleMap(float x) {
+    return 1.0 - sqrt(1.0 - x * x);
+}
+
+float2 gradRect(float2 p, float r) {
+    float2 q = abs(p) - (size - float2(r));
+    if (q.x >= 0.0 || q.y >= 0.0) {
+        return sign(p) * normalize(max(q, 0.0) + float2(0.000001));
+    }
+    float gx = step(q.y, q.x);
+    return sign(p) * float2(gx, 1.0 - gx);
+}
+
 half4 main(in float2 fragCoord) {
-  half2 p = fragCoord - center;
-  half sdRaw = sdfRect(p, radius);
-  half2 uv = fragCoord;
-  // past the edge the lens goes on as at the edge: the outline clips it, but a downsampled glass is upscaled over it
-  half sd = min(sdRaw, 0.0);
-  half sdX = sdfRect(p + half2(1.0, 0.0), radius);
-  half sdY = sdfRect(p + half2(0.0, 1.0), radius);
+  float2 p = fragCoord - center;
+  float4 r4 = radius;
+  r4.xy = (p.x > 0.0) ? r4.xy : r4.zw;
+  float r = (p.y > 0.0) ? r4.x : r4.y;
 
-  half n_cos = max(thickness + sd, 0.0) / thickness;
-  half n_cos2 = n_cos * n_cos;
-  half n_sin = sqrt(1.0 - n_cos2);
-  half3 normal = normalize(half3((sdX - sdRaw) * n_cos, (sdY - sdRaw) * n_cos, n_sin));
+  float sd = min(float(sdfRect(p, radius)), 0.0);
+  float height = max(thickness, 1.0);
+  if (-sd >= height) {
+    return srcOver(half4(foreground_color_premultiplied), img.eval(fragCoord));
+  }
 
-  half3 refract_vec = refract(half3(0.0, 0.0, -1.0), normal, 1.0 / refract_index);
-  half h = sd < -thickness ? thickness : sqrt(sd * (-2.0 * thickness - sd));
-  half refract_length = (h + 8.0 * thickness) / -refract_vec.z;
+  // refract_index 1.5 and refract_intensity 0.75 (the defaults) give a lens twice as strong as its height
+  float amount = height * 4.0 * (refract_index - 1.0) * refract_intensity * 1.35;
+  float d = circleMap(1.0 - -sd / height) * -amount;
+  float gradRadius = min(r * 1.5, min(size.x, size.y));
+  float2 centerDir = p / max(length(p), 0.001);
+  float2 grad = normalize(gradRect(p, gradRadius) + 0.35 * centerDir);
 
-  uv += refract_vec.xy * refract_length * refract_intensity;
-  // on a small shape the edge samples past the far side: stay within the shape, whatever the grid of a downsampled node
-  uv = clamp(uv, center - size + 0.5, center + size - 0.5);
+  float2 lo = center - size + 0.5;
+  float2 hi = center + size - 0.5;
+  float2 uv = fragCoord + d * grad;
 
-  return srcOver(half4(foreground_color_premultiplied), img.eval(uv));
+  // chromatic aberration, strongest in the corners
+  float2 disp = d * grad * 0.12 * ((p.x * p.y) / max(size.x * size.y, 1.0));
+  half4 color = img.eval(clamp(uv, lo, hi));
+  color.r = img.eval(clamp(uv + disp, lo, hi)).r;
+  color.b = img.eval(clamp(uv - disp, lo, hi)).b;
+
+  color = srcOver(half4(foreground_color_premultiplied), color);
+
+  // directional rim light at 45 degrees
+  float rim = 1.0 - smoothstep(0.0, max(height * 0.2, 1.0), -sd);
+  float light = pow(abs(dot(gradRect(p, gradRadius), float2(0.7071, 0.7071))), 2.0);
+  float a = rim * light * 0.28;
+  return srcOver(half4(half3(a), half(a)), color);
 }

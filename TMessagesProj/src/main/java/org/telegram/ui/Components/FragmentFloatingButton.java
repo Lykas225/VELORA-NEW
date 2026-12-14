@@ -19,11 +19,14 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RawRes;
 
+import org.telegram.chagram.glass.LiquidButtonSurface;
+import org.telegram.chagram.glass.LiquidGlass;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
+import org.telegram.utils.glass.source.GlassSource;
 import org.telegram.utils.glass.source.GlassSourceColor;
 
 import java.util.ArrayList;
@@ -153,6 +156,20 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
     private boolean themedIconColorSet;
     private int themedBackgroundColor, themedBackgroundPressedColor;
 
+    private LiquidButtonSurface liquidSurface;
+
+    /** Draws the button with the library's glass over what {@code source} records, relative to {@code root}. */
+    public void enableLiquidGlass(GlassSource source, View root) {
+        if (isSubButton || liquidSurface != null || source == null || !LiquidGlass.isAvailable(getContext())) {
+            return;
+        }
+        liquidSurface = new LiquidButtonSurface(getContext(), source, root);
+        addView(liquidSurface, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        setBackground(null);
+        themedBackground = null;
+        updateColors();
+    }
+
     @Override
     public void updateColors() {
         if (imageView == null || progressView == null) {
@@ -198,6 +215,10 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             }
             progressView.setProgressColor(Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider));
             final int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+            if (liquidSurface != null) {
+                liquidSurface.setTint(color);
+                return;
+            }
             final int pressedColor = Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
             if (recolorBackground) {
                 if (color != themedBackgroundColor || pressedColor != themedBackgroundPressedColor) {

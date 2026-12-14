@@ -256,6 +256,9 @@ public class ActionBarMenuItem extends FrameLayout {
             setBackgroundDrawable(Theme.createSelectorDrawable(backgroundColor, text ? 5 : 1));
         }
         parentMenu = menu;
+        if (org.telegram.chagram.glass.LiquidGlass.isAvailable(context)) {
+            org.telegram.ui.Components.ScaleStateListAnimator.applyLiquid(this);
+        }
 
         if (text) {
             textView = new TextView(context);

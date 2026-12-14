@@ -4426,6 +4426,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		if (BuildVars.LOGS_ENABLED) {
 			FileLog.d("=============== VoIPService STOPPING ===============");
 		}
+		org.telegram.chagram.calls.CallRecorder.stop();
 		stopForeground(true);
 		stopRinging();
 		if (currentAccount >= 0) {
@@ -5100,6 +5101,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			FileLog.d("== Call " + getCallID() + " state changed to " + state + " ==");
 		}
 		currentState = state;
+		org.telegram.chagram.calls.CallRecorder.onState(this, state);
 		if (currentState == STATE_ESTABLISHED) {
 			destroyConverting();
 		}

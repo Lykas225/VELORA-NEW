@@ -1,0 +1,46 @@
+name: CHaGRAM APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [chagram-glass-fonts-warp]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "platforms;android-37.0" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Build the in-app WARP engine, all architectures
+        working-directory: warpproxy
+        run: |
+          go get golang.zx2c4.com/wireguard@latest
+          go mod tidy
+          build() { CGO_ENABLED=0 GOOS=android GOARCH="$1" go build -trimpath -ldflags="-s -w" -o "../TMessagesProj_App/src/main/jniLibs/$2/libwarpproxy.so" .; }
+          build arm64 arm64-v8a
+          build arm armeabi-v7a
+          build 386 x86
+          build amd64 x86_64
+          find ../TMessagesProj_App/src/main/jniLibs -name libwarpproxy.so | xargs ls -l
+      - name: Compile Kotlin and Java first (fails fast)
+        run: ./gradlew :TMessagesProj_App:checkAfatDebugAarMetadata :TMessagesProj:compileDebugJavaWithJavac --stacktrace
+      - name: Assemble
+        run: ./gradlew :TMessagesProj_App:assembleAfatDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CHaGRAM-apk
+          path: TMessagesProj_App/build/outputs/apk/**/*.apk

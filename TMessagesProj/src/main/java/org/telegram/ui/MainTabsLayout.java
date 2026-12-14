@@ -66,6 +66,21 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         }
     }
 
+    private Runnable liquidRefresh;
+
+    public void setDrawnByLiquid(Runnable refresh) {
+        liquidRefresh = refresh;
+        invalidate();
+    }
+
+    @Override
+    public void onDescendantInvalidated(@NonNull View child, @NonNull View target) {
+        super.onDescendantInvalidated(child, target);
+        if (liquidRefresh != null) {
+            liquidRefresh.run();
+        }
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
@@ -320,6 +335,9 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        if (liquidRefresh != null) {
+            return; // CHaGRAM: LiquidTabsView draws the tabs into its glass
+        }
         if (drawCustomSelector) {
             final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
             final float sWidth = getInterpolatedWidthByX(x, this);

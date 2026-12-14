@@ -155,6 +155,7 @@ import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ChannelBoostsController;
 import org.telegram.messenger.ChatMessageSharedResources;
 import org.telegram.messenger.ChatMessagesMetadataController;
+import org.telegram.messenger.ChagramStrings;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ChatThemeController;
 import org.telegram.utils.code.highlight.CodeHighlighting;
@@ -1257,6 +1258,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_REPLY = 8;
     public final static int OPTION_ADD_TO_STICKERS_OR_MASKS = 9;
     public final static int OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC = 10;
+    public final static int OPTION_CONVERT_TO_VOICE = 9801;
     public final static int OPTION_ADD_TO_GIFS = 11;
     public final static int OPTION_EDIT = 12;
     public final static int OPTION_PIN = 13;
@@ -34993,6 +34995,15 @@ public class ChatActivity extends BaseFragment implements
         }
         boolean preserveDim = false;
         switch (option) {
+            case OPTION_CONVERT_TO_VOICE: {
+                final java.io.File audio = VoiceNote.fileOf(selectedObject);
+                if (audio != null) {
+                    VoiceNote.showOptions(this, audio);
+                } else {
+                    BulletinFactory.of(this).createErrorBulletin(ChagramStrings.tr("نزّل الملف أولاً", "Download the file first")).show();
+                }
+                break;
+            }
             case OPTION_RETRY: {
                 final MessageObject object = selectedObject;
                 final MessageObject.GroupedMessages group = selectedObjectGroup;
@@ -37235,7 +37246,24 @@ public class ChatActivity extends BaseFragment implements
         return userInfo;
     }
 
+    private boolean sendingAudioAsFile;
+
     public void sendAudio(ArrayList<MessageObject> audios, CharSequence caption, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long effectId, boolean invertMedia, long payStars) {
+        // CHaGRAM: a single new audio file may be sent as a voice message instead
+        if (!sendingAudioAsFile && audios != null && audios.size() == 1 && scheduleDate == 0 && editingMessageObject == null && currentEncryptedChat == null) {
+            final java.io.File file = VoiceNote.fileOf(audios.get(0));
+            if (file != null) {
+                if (chatAttachAlert != null) {
+                    chatAttachAlert.dismiss();
+                }
+                VoiceNote.askForAttachment(this, file, () -> {
+                    sendingAudioAsFile = true;
+                    sendAudio(audios, caption, notify, scheduleDate, scheduleRepeatPeriod, effectId, invertMedia, payStars);
+                    sendingAudioAsFile = false;
+                });
+                return;
+            }
+        }
         if (checkSlowModeAlert()) {
             fillEditingMediaWithCaption(caption, null);
             SendMessagesHelper.prepareSendingAudioDocuments(getAccountInstance(), audios, caption != null ? caption : null, dialog_id, replyingMessageObject, getThreadMessage(), null, notify, scheduleDate, scheduleRepeatPeriod, editingMessageObject, getMessageChatSendParams(), effectId, invertMedia, payStars);
@@ -47881,6 +47909,12 @@ public class ChatActivity extends BaseFragment implements
             items.add(getString(R.string.WelcomeMessageRevert));
             options.add(OPTION_WELCOME_REVERT);
             icons.add(R.drawable.outline_revert_24);
+        }
+        // CHaGRAM: audio file to voice message
+        if (VoiceNote.canConvert(primaryMessage) && !options.isEmpty() && currentEncryptedChat == null) {
+            items.add(ChagramStrings.tr("تحويل إلى بصمة", "Convert to voice message"));
+            options.add(OPTION_CONVERT_TO_VOICE);
+            icons.add(R.drawable.input_mic);
         }
     }
 

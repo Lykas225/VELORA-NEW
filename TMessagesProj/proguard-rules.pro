@@ -97,3 +97,5 @@
 # Use -keep to explicitly keep any other classes shrinking would remove
 #-dontoptimize
 #-dontobfuscate
+# CHaGRAM: WireGuard tunnel (JNI) for WARP
+-keep class com.wireguard.** { *; }

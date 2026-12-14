@@ -6,16 +6,24 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.util.Property;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.FrameLayout;
+
+import org.telegram.chagram.glass.LiquidGlass;
+import org.telegram.chagram.glass.LiquidSliderView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 
-public class ZoomControlView extends View {
+public class ZoomControlView extends FrameLayout {
 
     private Drawable minusDrawable;
     private Drawable plusDrawable;
@@ -77,6 +85,61 @@ public class ZoomControlView extends View {
         filledProgressDrawable = context.getResources().getDrawable(R.drawable.zoom_slide_a);
         knobDrawable = context.getResources().getDrawable(R.drawable.zoom_round);
         pressedKnobDrawable = context.getResources().getDrawable(R.drawable.zoom_round_b);
+        setWillNotDraw(false);
+
+        if (LiquidGlass.isAvailable(context)) {
+            liquidSlider = new LiquidSliderView(context, true);
+            liquidSlider.setListener(value -> {
+                zoom = value;
+                if (delegate != null) {
+                    delegate.didSetZoom(value);
+                }
+            });
+            addView(liquidSlider);
+        }
+    }
+
+    private LiquidSliderView liquidSlider;
+    private boolean liquidTouch;
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        setMeasuredDimension(getDefaultSize(getSuggestedMinimumWidth(), widthMeasureSpec), getDefaultSize(getSuggestedMinimumHeight(), heightMeasureSpec));
+        if (liquidSlider != null) {
+            final int length = Math.max(0, Math.max(getMeasuredWidth(), getMeasuredHeight()) - AndroidUtilities.dp(118));
+            final int thickness = Math.min(getMeasuredWidth(), getMeasuredHeight());
+            liquidSlider.measure(MeasureSpec.makeMeasureSpec(length, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(thickness, MeasureSpec.EXACTLY));
+        }
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        if (liquidSlider != null) {
+            // centered between the buttons; turned on its side for the vertical bar
+            final int w = liquidSlider.getMeasuredWidth(), h = liquidSlider.getMeasuredHeight();
+            final int x = (right - left - w) / 2, y = (bottom - top - h) / 2;
+            liquidSlider.layout(x, y, x + w, y + h);
+            liquidSlider.setRotation(right - left > bottom - top ? 0 : 90);
+        }
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        // seen here and not in onInterceptTouchEvent, which the slider can switch off while dragging
+        if (liquidSlider != null) {
+            final int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                liquidTouch = true;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                liquidTouch = false;
+            }
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent event) {
+        return liquidSlider != null && !enabledTouch;
     }
 
     public float getZoom() {
@@ -201,7 +264,7 @@ public class ZoomControlView extends View {
     }
 
     public boolean isTouch() {
-        return pressed || knobPressed;
+        return pressed || knobPressed || liquidTouch;
     }
 
     private boolean animateToZoom(float zoom) {
@@ -231,6 +294,11 @@ public class ZoomControlView extends View {
         int cy = getMeasuredHeight() / 2;
         boolean isPortrait = getMeasuredWidth() > getMeasuredHeight();
 
+        drawGlassCapsule(canvas, isPortrait);
+        if (liquidSlider != null) {
+            liquidSlider.setValue(zoom);
+        }
+
         if (isPortrait) {
             minusCx = AndroidUtilities.dp(16 + 25);
             minusCy = cy;
@@ -259,6 +327,10 @@ public class ZoomControlView extends View {
         plusDrawable.setBounds(plusCx - AndroidUtilities.dp(7), plusCy - AndroidUtilities.dp(7), plusCx + AndroidUtilities.dp(7), plusCy + AndroidUtilities.dp(7));
         plusDrawable.draw(canvas);
 
+        if (liquidSlider != null) {
+            return; // the track and the knob are the library's
+        }
+
         int totalX = progressEndX - progressStartX;
         int totalY = progressEndY - progressStartY;
         int knobX = (int) (progressStartX + totalX * zoom);
@@ -284,5 +356,27 @@ public class ZoomControlView extends View {
         int size = drawable.getIntrinsicWidth();
         drawable.setBounds(knobX - size / 2, knobY - size / 2, knobX + size / 2, knobY + size / 2);
         drawable.draw(canvas);
+    }
+
+    // Glass look for the zoom bar. The camera preview under it cannot be sampled, so there is
+    // no refraction here: a tinted capsule with the same 45 degree rim light as the glass shader.
+    private final Paint glassFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glassRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF glassRect = new RectF();
+
+    private void drawGlassCapsule(Canvas canvas, boolean isPortrait) {
+        final float half = AndroidUtilities.dp(18);
+        if (isPortrait) {
+            glassRect.set(AndroidUtilities.dp(22), getMeasuredHeight() / 2f - half, getMeasuredWidth() - AndroidUtilities.dp(22), getMeasuredHeight() / 2f + half);
+        } else {
+            glassRect.set(getMeasuredWidth() / 2f - half, AndroidUtilities.dp(22), getMeasuredWidth() / 2f + half, getMeasuredHeight() - AndroidUtilities.dp(22));
+        }
+        glassFillPaint.setColor(0x33000000);
+        canvas.drawRoundRect(glassRect, half, half, glassFillPaint);
+        glassRimPaint.setStyle(Paint.Style.STROKE);
+        glassRimPaint.setStrokeWidth(AndroidUtilities.dpf2(1));
+        glassRimPaint.setShader(new LinearGradient(glassRect.left, glassRect.top, glassRect.left + half * 3, glassRect.top + half * 3,
+                new int[]{0x99ffffff, 0x22ffffff, 0x66ffffff}, null, Shader.TileMode.MIRROR));
+        canvas.drawRoundRect(glassRect, half, half, glassRimPaint);
     }
 }

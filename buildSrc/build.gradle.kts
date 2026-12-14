@@ -32,6 +32,9 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 dependencies {
     implementation(gradleApi())
     implementation("com.android.tools.build:gradle:9.5.2")
+    // AGP 9 would bring Kotlin 2.2.10, too old for Kyant's libraries; buildSrc's classpath wins
+    implementation("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+    implementation("org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.4.21")
 
     implementation("com.squareup.moshi:moshi:1.15.0")
     implementation("com.squareup.moshi:moshi-kotlin:1.15.0")

@@ -8,6 +8,7 @@
 
 package org.telegram.messenger;
 
+import org.telegram.messenger.warp.WarpManager;
 import org.telegram.messenger.simbinding.SimBindController;
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -283,6 +284,8 @@ public class ApplicationLoader extends Application {
             org.telegram.utils.twidget.WidgetSandboxSession.prewarmEngine(applicationContext);
             org.telegram.ui.Dictation.DictationLid.ensureOnStartup(applicationContext);
         }), 3000);
+
+        WarpManager.getInstance().connectOnStart();
     }
 
     public ApplicationLoader() {
@@ -307,6 +310,8 @@ public class ApplicationLoader extends Application {
 
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
+
+        AppFont.init();
 
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d(helloWorld);

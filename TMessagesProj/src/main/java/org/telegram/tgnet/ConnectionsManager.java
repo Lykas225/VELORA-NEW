@@ -413,6 +413,9 @@ public class ConnectionsManager extends BaseController {
     }
 
     public int sendRequest(final TLObject object, final RequestDelegate onComplete, final RequestDelegateTimestamp onCompleteTimestamp, final QuickAckDelegate onQuickAck, final WriteToSocketDelegate onWriteToSocket, final int flags, final int datacenterId, final int connectionType, final boolean immediate) {
+        if (org.telegram.messenger.GhostMode.intercept(object, onComplete, onCompleteTimestamp)) {
+            return 0;
+        }
         final int requestToken = lastRequestToken.getAndIncrement();
         Utilities.stageQueue.postRunnable(() -> {
             sendRequestInternal(object, onComplete, onCompleteTimestamp, onQuickAck, onWriteToSocket, flags, datacenterId, connectionType, immediate, requestToken);
@@ -683,6 +686,7 @@ public class ConnectionsManager extends BaseController {
                         proxySettings.getUser(), proxySettings.getPassword(), proxySettings.getSecret());
             }
         }
+        org.telegram.messenger.warp.WarpManager.getInstance().applyTo(currentAccount);
         String installer = "";
         try {
             Context context = ApplicationLoader.applicationContext;
@@ -1021,7 +1025,7 @@ public class ConnectionsManager extends BaseController {
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             if (enabled && settings != null && settings.isValid()) {
                 native_setProxySettings(a, address, port, username, password, secret);
-            } else {
+            } else if (!org.telegram.messenger.warp.WarpManager.getInstance().applyTo(a)) {
                 native_setProxySettings(a, "", 1080, "", "", "");
             }
             AccountInstance accountInstance = AccountInstance.getInstance(a);
