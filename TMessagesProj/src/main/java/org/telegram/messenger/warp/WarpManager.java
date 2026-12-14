@@ -36,11 +36,14 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 /**
  * Cloudflare WARP inside the app only: a user space WireGuard client (libwarpproxy.so, built
@@ -60,6 +63,8 @@ public class WarpManager {
     private final String user = "chagram";
     private final String password = randomPassword();
     private Process process;
+    private OutputStream commands;
+    private Consumer<Map<String, String>> infoListener;
     private volatile int localPort;
     private volatile boolean busy;
     private volatile String error;
@@ -146,10 +151,56 @@ public class WarpManager {
         this.listener = listener;
     }
 
+    /** Only the screen that registered may remove itself; the next one may already be listening. */
+    public void clearListener(Runnable old) {
+        if (listener == old) {
+            listener = null;
+        }
+    }
+
     private void notifyListener() {
         AndroidUtilities.runOnUIThread(() -> {
             if (listener != null) {
                 listener.run();
+            }
+        });
+    }
+
+    public String getTunnelAddresses() {
+        return prefs().getString("conf", null) != null ? "" : prefs().getString("addresses", "");
+    }
+
+    /** Asks the running engine for its counters; the answer arrives on the UI thread. */
+    public void requestInfo(Consumer<Map<String, String>> callback) {
+        final OutputStream target;
+        synchronized (this) {
+            infoListener = callback;
+            target = commands;
+        }
+        if (target == null) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                target.write("info\n".getBytes(StandardCharsets.UTF_8));
+                target.flush();
+            } catch (IOException e) {
+                FileLog.e(e);
+            }
+        });
+    }
+
+    private void deliverInfo(String text) {
+        Map<String, String> values = new HashMap<>();
+        for (String part : text.split(";")) {
+            int equals = part.indexOf('=');
+            if (equals > 0) {
+                values.put(part.substring(0, equals), part.substring(equals + 1));
+            }
+        }
+        AndroidUtilities.runOnUIThread(() -> {
+            if (infoListener != null) {
+                infoListener.accept(values);
             }
         });
     }
@@ -289,6 +340,7 @@ public class WarpManager {
 
     private synchronized void stopProcess() {
         localPort = 0;
+        commands = null;
         if (process != null) {
             process.destroy();
             process = null;
@@ -381,12 +433,16 @@ public class WarpManager {
         }
         synchronized (this) {
             process = started;
+            commands = input;
             localPort = Integer.parseInt(line.substring(5).trim());
         }
         new Thread(() -> {
             try {
-                while (output.readLine() != null) {
-                    // drain
+                String next;
+                while ((next = output.readLine()) != null) {
+                    if (next.startsWith("INFO ")) {
+                        deliverInfo(next.substring(5));
+                    }
                 }
             } catch (IOException ignore) {
             }

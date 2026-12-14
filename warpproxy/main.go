@@ -3,7 +3,8 @@
 // uses the tunnel and no Android VPN is needed.
 //
 // Configuration comes on stdin as key=value lines ending with an empty line.
-// The process prints "PORT <n>" when ready and exits when stdin closes.
+// The process prints "PORT <n>" when ready and exits when stdin closes. While it
+// runs, each "info" line on stdin is answered with one "INFO key=value;..." line.
 package main
 
 import (
@@ -15,6 +16,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/http"
 	"net/netip"
 	"os"
 	"strconv"
@@ -62,11 +64,6 @@ func main() {
 			cfg[k] = v
 		}
 	}
-	go func() {
-		io.Copy(io.Discard, in)
-		os.Exit(0)
-	}()
-
 	mtu, err := strconv.Atoi(cfg["mtu"])
 	if err != nil {
 		mtu = 1280
@@ -87,6 +84,17 @@ func main() {
 	if err := dev.Up(); err != nil {
 		fail(err)
 	}
+	go func() {
+		for {
+			line, err := in.ReadString('\n')
+			if err != nil {
+				os.Exit(0)
+			}
+			if strings.TrimSpace(line) == "info" {
+				go report(dev, tnet)
+			}
+		}
+	}()
 
 	// Only report ready once traffic really passes, so a blocked endpoint is noticed.
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
@@ -109,6 +117,42 @@ func main() {
 		}
 		go serve(c, tnet, cfg["user"], cfg["password"])
 	}
+}
+
+// report prints the tunnel's counters and what Cloudflare sees at the other end.
+func report(dev *device.Device, tnet *netstack.Net) {
+	var out []string
+	if state, err := dev.IpcGet(); err == nil {
+		for _, line := range strings.Split(state, "\n") {
+			k, v, _ := strings.Cut(line, "=")
+			switch k {
+			case "last_handshake_time_sec", "rx_bytes", "tx_bytes", "endpoint":
+				out = append(out, k+"="+v)
+			}
+		}
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+	start := time.Now()
+	if c, err := tnet.DialContext(ctx, "tcp", "1.1.1.1:443"); err == nil {
+		out = append(out, fmt.Sprintf("latency_ms=%d", time.Since(start).Milliseconds()))
+		c.Close()
+	}
+	client := http.Client{Transport: &http.Transport{DialContext: tnet.DialContext, DisableKeepAlives: true}}
+	request, _ := http.NewRequestWithContext(ctx, "GET", "http://www.cloudflare.com/cdn-cgi/trace", nil)
+	if response, err := client.Do(request); err == nil {
+		body, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
+		response.Body.Close()
+		for _, line := range strings.Split(string(body), "\n") {
+			k, v, _ := strings.Cut(line, "=")
+			switch k {
+			case "ip", "colo", "loc", "warp":
+				out = append(out, k+"="+v)
+			}
+		}
+	}
+	fmt.Println("INFO " + strings.Join(out, ";"))
 }
 
 func read(c net.Conn, n int) ([]byte, error) {

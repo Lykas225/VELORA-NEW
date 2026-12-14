@@ -807,6 +807,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
         items.add(SettingCell.Factory.of(40, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_language, ChagramStrings.tr("خط التطبيق", "App font"), AppFont.currentName() != null ? AppFont.currentName() : ChagramStrings.tr("الافتراضي", "Default")));
         items.add(SettingCell.Factory.of(41, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_privacy, ChagramStrings.tr("وضع الشبح", "Ghost mode")));
+        items.add(SettingCell.Factory.of(42, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.msg_info, ChagramStrings.tr("تفاصيل WARP", "WARP details")));
 
         items.add(UItem.asShadow(null));
         if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
@@ -943,6 +944,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             case 41:
                 presentSettingFragment(new GhostSettingsActivity());
+                break;
+            case 42:
+                presentSettingFragment(new WarpDetailsActivity());
                 break;
 
             case 11:

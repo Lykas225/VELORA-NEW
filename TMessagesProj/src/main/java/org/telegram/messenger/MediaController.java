@@ -150,6 +150,19 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     private native void stopRecord();
 
+    // CHaGRAM: the Opus writer, for converting audio files to voice messages
+    public int startOpusFile(String path, int sampleRate) {
+        return startRecord(path, sampleRate);
+    }
+
+    public int writeOpusFrame(ByteBuffer frame, int length) {
+        return writeFrame(frame, length);
+    }
+
+    public void stopOpusFile() {
+        stopRecord();
+    }
+
     public static native boolean cropOpusFile(String source, String destination, long startMs, long endMs);
 
     public static native boolean joinOpusFiles(String file1, String file2, String dest);
@@ -4007,6 +4020,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                         FileLog.e(e);
                     }
                     String name = messageObject.getFileName();
+                    // CHaGRAM: the chosen speed applies to audio of any length
+                    if (messageObject.getDuration() < 10 * 60 && Math.abs(currentMusicPlaybackSpeed - 1.0f) > 0.001f) {
+                        audioPlayer.setPlaybackSpeed(Math.round(currentMusicPlaybackSpeed * 10f) / 10f);
+                    }
                     if (!TextUtils.isEmpty(name) && messageObject.getDuration() >= 10 * 60) {
                         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("media_saved_pos", Activity.MODE_PRIVATE);
                         float pos = preferences.getFloat(name, -1);

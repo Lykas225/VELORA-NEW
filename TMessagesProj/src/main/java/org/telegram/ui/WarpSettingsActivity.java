@@ -58,7 +58,7 @@ public class WarpSettingsActivity extends UniversalFragment {
 
     @Override
     public void onFragmentDestroy() {
-        WarpManager.getInstance().setListener(null);
+        WarpManager.getInstance().clearListener(update);
         super.onFragmentDestroy();
     }
 
