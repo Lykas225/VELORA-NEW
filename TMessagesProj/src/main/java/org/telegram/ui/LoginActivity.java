@@ -250,7 +250,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             MODE_CHANGE_PHONE_NUMBER = 2,
             MODE_CHANGE_LOGIN_EMAIL = 3;
 
-    private final static int VIEW_PHONE_INPUT = 0,
+    final static int VIEW_PHONE_INPUT = 0,
             VIEW_CODE_MESSAGE = 1,
             VIEW_CODE_SMS = 2,
             VIEW_CODE_FLASH_CALL = 3,
@@ -371,6 +371,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     private RadialProgressView radialProgressView;
 
     private ImageView proxyButtonView;
+    private ImageView loginOptionsButton;
     private ProxyDrawable proxyDrawable;
 
     // Open animation stuff
@@ -609,6 +610,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 marginLayoutParams = (MarginLayoutParams) proxyButtonView.getLayoutParams();
                 marginLayoutParams.topMargin = AndroidUtilities.dp(16) + statusBarHeight;
 
+                if (loginOptionsButton != null) {
+                    marginLayoutParams = (MarginLayoutParams) loginOptionsButton.getLayoutParams();
+                    marginLayoutParams.topMargin = AndroidUtilities.dp(16) + statusBarHeight;
+                }
+
                 marginLayoutParams = (MarginLayoutParams) radialProgressView.getLayoutParams();
                 marginLayoutParams.topMargin = AndroidUtilities.dp(16) + statusBarHeight;
 
@@ -801,6 +807,15 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         proxyButtonView.setVisibility(View.GONE);
         sizeNotifierFrameLayout.addView(proxyButtonView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 16, 16));
         updateProxyButton(false, true);
+
+        if (activityMode == MODE_LOGIN) {
+            loginOptionsButton = new ImageView(context);
+            loginOptionsButton.setImageResource(R.drawable.ic_ab_other);
+            loginOptionsButton.setColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            loginOptionsButton.setScaleType(ImageView.ScaleType.CENTER);
+            loginOptionsButton.setOnClickListener(v -> ChagramLogin.showMenu(this, v, currentAccount));
+            sizeNotifierFrameLayout.addView(loginOptionsButton, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 56, 16));
+        }
 
         radialProgressView = new RadialProgressView(context);
         radialProgressView.setSize(AndroidUtilities.dp(20));
@@ -1539,6 +1554,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         if (page == currentViewNum) {
             animated = false;
         }
+        if (loginOptionsButton != null) {
+            loginOptionsButton.setVisibility(page == VIEW_PHONE_INPUT ? View.VISIBLE : View.GONE);
+        }
 
         if (needFloatingButton) {
             if (page == VIEW_PHONE_INPUT) {
@@ -1677,7 +1695,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         onAuthSuccess(res);
     }
 
-    private void onAuthSuccess(TLRPC.TL_auth_authorization res) {
+    void onAuthSuccess(TLRPC.TL_auth_authorization res) {
         onAuthSuccess(res, false);
     }
 
@@ -3122,8 +3140,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             TLRPC.TL_codeSettings settings = new TLRPC.TL_codeSettings();
             settings.allow_flashcall = simcardAvailable && allowCall && allowCancelCall && allowReadCallLog;
             settings.allow_missed_call = simcardAvailable && allowCall;
-            settings.allow_app_hash = PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
-            // Firebase SMS verification only works for official Telegram builds, ask for a normal code
+            // SMS auto-read hash and Firebase verification only work for official Telegram builds
+            settings.allow_app_hash = false;
             settings.allow_firebase = false;
 
             ArrayList<TLRPC.TL_auth_authorization> loginTokens = AuthTokensHelper.getSavedLogInTokens();
