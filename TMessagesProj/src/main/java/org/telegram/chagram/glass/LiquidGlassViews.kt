@@ -286,7 +286,7 @@ class LiquidSliderView(context: Context) : LiquidComposeView(context) {
         fun onValueChange(value: Float)
     }
 
-    private var value by mutableFloatStateOf(0f)
+    private var sliderValue by mutableFloatStateOf(0f)
     private var listener: Listener? = null
 
     fun setListener(listener: Listener) {
@@ -294,16 +294,16 @@ class LiquidSliderView(context: Context) : LiquidComposeView(context) {
     }
 
     fun setValue(value: Float) {
-        this.value = value
+        sliderValue = value
     }
 
     @Composable
     override fun Content() {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
             LiquidSlider(
-                value = { value },
+                value = { sliderValue },
                 onValueChange = {
-                    value = it
+                    sliderValue = it
                     listener?.onValueChange(it)
                 },
                 valueRange = 0f..1f,
