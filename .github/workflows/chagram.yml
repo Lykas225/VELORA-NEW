@@ -20,14 +20,14 @@ jobs:
       - name: Android SDK
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "platforms;android-37.0" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
       - name: Build arm64 only
         run: |
           sed -i 's/abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"/abiFilters "arm64-v8a"/' TMessagesProj_App/build.gradle
           sed -i 's/^        minSdk 23$/        minSdk 23\n        ndk { abiFilters "arm64-v8a" }/' TMessagesProj/build.gradle
           grep -n 'abiFilters' TMessagesProj/build.gradle TMessagesProj_App/build.gradle
       - name: Compile Kotlin and Java first (fails fast)
-        run: ./gradlew :TMessagesProj:compileDebugJavaWithJavac --stacktrace
+        run: ./gradlew :TMessagesProj_App:checkAfatDebugAarMetadata :TMessagesProj:compileDebugJavaWithJavac --stacktrace
       - name: Assemble
         run: ./gradlew :TMessagesProj_App:assembleAfatDebug --stacktrace
       - uses: actions/upload-artifact@v4
