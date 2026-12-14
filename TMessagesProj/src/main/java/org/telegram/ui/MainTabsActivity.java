@@ -1238,7 +1238,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         // goes through checkOptionalTabs(), which moves the pages with them
         checkOptionalTabs();
 
+        checkSubscriptionGate();
+
         return super.onFragmentCreate();
+    }
+
+    // CHaGRAM: the chat list is reachable only once the account is subscribed to the app's channel
+    private void checkSubscriptionGate() {
+        org.telegram.chagram.gate.SubGate.check(currentAccount, result -> org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
+            if (isFinishing() || result != org.telegram.chagram.gate.SubGate.Status.NOT_SUBSCRIBED) {
+                return;
+            }
+            presentFragment(new org.telegram.ui.SubGateFragment(), false, true);
+        }));
     }
 
     private boolean destroyed;

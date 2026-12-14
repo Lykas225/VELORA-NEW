@@ -61,6 +61,8 @@ class WebRtcAudioTrack {
   private final ThreadUtils.ThreadChecker threadChecker = new ThreadUtils.ThreadChecker();
 
   private ByteBuffer byteBuffer;
+  private int chagramSampleRate;
+  private int chagramChannels;
 
   private @Nullable final AudioAttributes audioAttributes;
   private @Nullable AudioTrack audioTrack;
@@ -118,6 +120,10 @@ class WebRtcAudioTrack {
           byteBuffer.clear();
           byteBuffer.put(emptyBytes);
           byteBuffer.position(0);
+        }
+        final ChagramPlayoutTap.Listener chagramTap = ChagramPlayoutTap.listener;
+        if (chagramTap != null) {
+          chagramTap.onPlayout(byteBuffer, sizeInBytes, chagramSampleRate, chagramChannels);
         }
         int bytesWritten = audioTrack.write(byteBuffer, sizeInBytes, AudioTrack.WRITE_BLOCKING);
         if (bytesWritten != sizeInBytes) {
@@ -190,6 +196,8 @@ class WebRtcAudioTrack {
         "initPlayout(sampleRate=" + sampleRate + ", channels=" + channels
             + ", bufferSizeFactor=" + bufferSizeFactor + ")");
     final int bytesPerFrame = channels * (BITS_PER_SAMPLE / 8);
+    chagramSampleRate = sampleRate;
+    chagramChannels = channels;
     try {
       byteBuffer =
           ByteBuffer.allocateDirect(bytesPerFrame * (sampleRate / BUFFERS_PER_SECOND));

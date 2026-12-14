@@ -170,6 +170,7 @@ public final class CallAudioDevice {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build())
                 .setSamplesReadyCallback(samples -> {
+                    org.telegram.chagram.calls.CallRecorder.onMic(samples.getData(), samples.getSampleRate(), samples.getChannelCount());
                     final SamplesCallback callback = samplesCallback;
                     if (callback != null) {
                         callback.onSamples(samples.getData(), samples.getSampleRate(), samples.getChannelCount());
