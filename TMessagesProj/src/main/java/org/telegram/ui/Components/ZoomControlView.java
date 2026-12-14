@@ -88,7 +88,7 @@ public class ZoomControlView extends FrameLayout {
         setWillNotDraw(false);
 
         if (LiquidGlass.isAvailable(context)) {
-            liquidSlider = new LiquidSliderView(context);
+            liquidSlider = new LiquidSliderView(context, true);
             liquidSlider.setListener(value -> {
                 zoom = value;
                 if (delegate != null) {

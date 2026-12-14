@@ -4390,16 +4390,9 @@ public class AndroidUtilities {
 
     public static boolean openForView(File f, String fileName, String mimeType, final Activity activity, Theme.ResourcesProvider resourcesProvider, boolean restrict) {
         if (f != null && f.exists()) {
-            // CHaGRAM: a font file is applied to the app instead of being handed to another one
-            if (AppFont.isFontName(fileName)) {
-                try {
-                    if (AppFont.install(new FileInputStream(f), fileName)) {
-                        Toast.makeText(ApplicationLoader.applicationContext, ChagramStrings.tr("تم تطبيق الخط: ", "Font applied: ") + fileName, Toast.LENGTH_SHORT).show();
-                        return true;
-                    }
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
+            // CHaGRAM: a font file is previewed first, then applied to the app if wanted
+            if (AppFont.isFontName(fileName) && FontPreview.show(f, fileName, activity, resourcesProvider)) {
+                return true;
             }
             String realMimeType = null;
             Intent intent = new Intent(Intent.ACTION_VIEW);

@@ -459,10 +459,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         liquidTabs = null;
         if (liquidTabsAvailable) {
             liquidTabs = new LiquidTabsView(context, iBlur3SourceTabGlass, contentView, tabsView);
-            liquidTabs.setContainerColor(getThemedColor(Theme.key_windowBackgroundWhite));
-            liquidTabs.setSelection(this::getLiquidSelection, dp(DialogsActivity.MAIN_TABS_MARGIN));
-            // behind the tabs, whose own glass and selector give way to the library's
-            tabsViewWrapper.addView(liquidTabs, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM));
+            liquidTabs.setSelection(this::getLiquidSelectedTab, dp(DialogsActivity.MAIN_TABS_MARGIN));
+            tabsView.setDrawnByLiquid(liquidTabs::refresh);
+            tabsViewWrapper.setClipChildren(false);
+            // above the tabs, which stop drawing themselves: the library draws them into its glass
+            tabsViewWrapper.addView(liquidTabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM));
             tabsView.setBackground(null);
             for (GlassTabView tab : tabs) {
                 tab.setSkipDrawSelector(true);
@@ -953,21 +954,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private LiquidTabsView liquidTabs;
     private float liquidPosition = -1;
 
-    /** Left and width of the lens inside the tab bar, between two tabs while a page is dragged. */
-    private void getLiquidSelection(float[] out) {
-        liquidTabs.setContainerColor(getThemedColor(Theme.key_windowBackgroundWhite));
-        final float position = liquidPosition < 0 ? viewPager.getCurrentPosition() : liquidPosition;
-        float left = 0, width = 0, total = 0;
+    private View getLiquidSelectedTab() {
+        final int position = Math.round(liquidPosition < 0 ? viewPager.getCurrentPosition() : liquidPosition);
         for (int index = 0; index < tabs.length; index++) {
-            final float weight = Math.max(0, 1f - Math.abs(indexToPosition(index) - position));
-            if (weight > 0 && tabs[index].getVisibility() == View.VISIBLE) {
-                left += tabs[index].getX() * weight;
-                width += tabs[index].getWidth() * weight;
-                total += weight;
+            if (indexToPosition(index) == position && tabs[index].getVisibility() == View.VISIBLE) {
+                return tabs[index];
             }
         }
-        out[0] = total > 0 ? left / total : 0;
-        out[1] = total > 0 ? width / total : 0;
+        return null;
     }
 
     public void selectTab(int position, boolean animated) {

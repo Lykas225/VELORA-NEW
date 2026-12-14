@@ -11,6 +11,8 @@ package org.telegram.ui.Components;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
+import org.telegram.chagram.glass.LiquidSliderView;
+import org.telegram.chagram.glass.LiquidGlass;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -219,14 +221,87 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         }
     }
 
+    // CHaGRAM: the liquid glass library's slider for plain sliders (not players, steps or two sided ones)
+    private LiquidSliderView liquid;
+    private float liquidDownX, liquidDownProgress;
+
+    private boolean liquidActive() {
+        return liquid != null && liquid.getVisibility() == VISIBLE;
+    }
+
+    private void updateLiquid() {
+        final boolean use = !twoSided && separatorsCount <= 1 && bufferedProgress <= 0
+                && (timestamps == null || timestamps.isEmpty()) && LiquidGlass.isAvailable(getContext());
+        if (use && liquid == null && isAttachedToWindow()) {
+            liquid = new LiquidSliderView(getContext(), false);
+            liquid.setValue(getProgress());
+            liquid.setListener(value -> {
+                value = Math.max(Math.max(0, minProgress), value);
+                thumbX = Math.round((getMeasuredWidth() - selectorWidth) * value);
+                if (delegate != null) {
+                    delegate.onSeekBarDrag(false, value);
+                }
+            });
+            addView(liquid, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+            setClipChildren(false);
+        }
+        if (liquid != null) {
+            liquid.setVisibility(use ? VISIBLE : GONE);
+        }
+        invalidate();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        updateLiquid();
+    }
+
+    @Override
+    protected void measureChildWithMargins(View child, int parentWidthMeasureSpec, int widthUsed, int parentHeightMeasureSpec, int heightUsed) {
+        // a ComposeView cannot be measured while detached
+        if (child != liquid || isAttachedToWindow()) {
+            super.measureChildWithMargins(child, parentWidthMeasureSpec, widthUsed, parentHeightMeasureSpec, heightUsed);
+        }
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (!liquidActive()) {
+            return super.dispatchTouchEvent(event);
+        }
+        final int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            liquidDownX = event.getX();
+            liquidDownProgress = getProgress();
+            if (delegate != null) {
+                delegate.onSeekBarPressed(true);
+            }
+        } else if (action == MotionEvent.ACTION_MOVE && Math.abs(event.getX() - liquidDownX) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+            getParent().requestDisallowInterceptTouchEvent(true);
+        }
+        super.dispatchTouchEvent(event);
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            post(() -> {
+                if (delegate != null) {
+                    if (action == MotionEvent.ACTION_UP || getProgress() != liquidDownProgress) {
+                        delegate.onSeekBarDrag(true, getProgress());
+                    }
+                    delegate.onSeekBarPressed(false);
+                }
+            });
+        }
+        return true;
+    }
+
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
-        return onTouch(ev);
+        return !liquidActive() && onTouch(ev);
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        return onTouch(event);
+        return !liquidActive() && onTouch(event);
     }
 
     public void setReportChanges(boolean value) {
@@ -392,6 +467,9 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             return;
         }
         progressToSet = -100;
+        if (liquid != null) {
+            liquid.setValue(progress);
+        }
         int newThumbX;
         if (twoSided) {
             int w = getMeasuredWidth() - selectorWidth;
@@ -421,6 +499,9 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
 
     public void setBufferedProgress(float progress) {
         bufferedProgress = progress;
+        if (liquid != null && progress > 0) {
+            liquid.setVisibility(GONE);
+        }
         invalidate();
     }
 
@@ -455,6 +536,9 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (liquidActive()) {
+            return;
+        }
         int thumbX = this.thumbX;
         if (!twoSided && separatorsCount > 1) {
             float step = (getMeasuredWidth() - selectorWidth) / ((float) separatorsCount - 1f);
@@ -585,6 +669,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     }
 
     public void updateTimestamps(MessageObject messageObject, Long duration) {
+        post(this::updateLiquid);
         if (messageObject == null) {
             clearTimestamps();
             return;

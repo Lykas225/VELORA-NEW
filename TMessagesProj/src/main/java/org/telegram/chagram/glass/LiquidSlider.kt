@@ -53,11 +53,16 @@ fun LiquidSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     visibilityThreshold: Float,
     backdrop: Backdrop,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onCamera: Boolean = false
 ) {
-    // the slider lies over the camera: one look for both system themes
-    val accentColor = Color(0xFF0091FF)
-    val trackColor = Color.White.copy(0.36f)
+    // over the camera one dark look is used, elsewhere the catalog's own colours
+    val isLightTheme = !androidx.compose.foundation.isSystemInDarkTheme()
+    val accentColor = if (isLightTheme && !onCamera) Color(0xFF0088FF) else Color(0xFF0091FF)
+    val trackColor =
+        if (onCamera) Color.White.copy(0.36f)
+        else if (isLightTheme) Color(0xFF787878).copy(0.2f)
+        else Color(0xFF787880).copy(0.36f)
 
     val trackBackdrop = rememberLayerBackdrop()
 

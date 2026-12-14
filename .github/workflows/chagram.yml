@@ -26,6 +26,17 @@ jobs:
           sed -i 's/abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"/abiFilters "arm64-v8a"/' TMessagesProj_App/build.gradle
           sed -i 's/^        minSdk 23$/        minSdk 23\n        ndk { abiFilters "arm64-v8a" }/' TMessagesProj/build.gradle
           grep -n 'abiFilters' TMessagesProj/build.gradle TMessagesProj_App/build.gradle
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Build the in-app WARP engine
+        working-directory: warpproxy
+        run: |
+          go get golang.zx2c4.com/wireguard@latest
+          go mod tidy
+          CGO_ENABLED=0 GOOS=android GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../TMessagesProj_App/src/main/jniLibs/arm64-v8a/libwarpproxy.so .
+          ls -l ../TMessagesProj_App/src/main/jniLibs/arm64-v8a/
       - name: Compile Kotlin and Java first (fails fast)
         run: ./gradlew :TMessagesProj_App:checkAfatDebugAarMetadata :TMessagesProj:compileDebugJavaWithJavac --stacktrace
       - name: Assemble

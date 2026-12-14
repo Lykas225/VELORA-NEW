@@ -1590,6 +1590,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
     private final static int forward = 100;
     private final static int delete = 101;
+    private final static int chagramSaveFiles = 1905;
     private final static int gotochat = 102;
     private final static int pin = 103;
     private final static int unpin = 104;
@@ -2008,6 +2009,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             if (!isStoriesView()) {
                 gotoItem = createActionModeItem(context, gotochat, R.drawable.msg_message, getString(R.string.AccDescrGoToMessage));
                 forwardItem = createActionModeItem(context, forward, R.drawable.msg_forward, getString(R.string.Forward));
+                createActionModeItem(context, chagramSaveFiles, R.drawable.msg_download, getString(R.string.SaveToDownloads));
             }
 
             pinItem = createActionModeItem(context, pin, R.drawable.msg_pin, getString(R.string.PinMessage));
@@ -5082,6 +5084,11 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     }
 
     public void onActionBarItemClick(View v, int id) {
+        if (id == chagramSaveFiles) {
+            org.telegram.messenger.FileSaver.save(profileActivity, selectedFiles);
+            closeActionMode(false);
+            return;
+        }
         if (id == delete) {
             if (isAnyStoryPageType(getSelectedTab()) || getSelectedTab() == TAB_BOT_PREVIEWS) {
                 if (selectedFiles[0] != null) {

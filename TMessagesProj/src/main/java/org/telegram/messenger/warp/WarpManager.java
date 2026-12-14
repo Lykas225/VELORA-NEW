@@ -1,12 +1,10 @@
 package org.telegram.messenger.warp;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.text.TextUtils;
 
-import com.wireguard.android.backend.GoBackend;
-import com.wireguard.android.backend.Tunnel;
 import com.wireguard.config.Config;
 import com.wireguard.config.Interface;
 import com.wireguard.config.Peer;
@@ -23,26 +21,33 @@ import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
 
 import java.io.ByteArrayInputStream;
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Cloudflare WARP as a WireGuard tunnel that carries only this app's traffic.
- * The account is registered on the device; a WireGuard .conf can be imported instead
- * where the registration server is blocked.
+ * Cloudflare WARP inside the app only: a user space WireGuard client (libwarpproxy.so, built
+ * from /warpproxy) offers a local SOCKS5 proxy that Telegram's connections go through.
+ * No Android VPN, nothing outside this app is touched.
  */
-public class WarpManager implements Tunnel {
+public class WarpManager {
 
     private static final String PREFS = "chagram_warp";
     private static final String API = "https://api.cloudflareclient.com/v0a2158/reg";
@@ -52,8 +57,10 @@ public class WarpManager implements Tunnel {
     private static WarpManager instance;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private GoBackend backend;
-    private volatile State state = State.DOWN;
+    private final String user = "chagram";
+    private final String password = randomPassword();
+    private Process process;
+    private volatile int localPort;
     private volatile boolean busy;
     private volatile String error;
     private Runnable listener;
@@ -69,19 +76,18 @@ public class WarpManager implements Tunnel {
         return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    @Override
-    public String getName() {
-        return "chagram-warp";
-    }
-
-    @Override
-    public void onStateChange(State newState) {
-        state = newState;
-        notifyListener();
+    private static String randomPassword() {
+        byte[] bytes = new byte[16];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder builder = new StringBuilder();
+        for (byte b : bytes) {
+            builder.append(String.format(Locale.US, "%02x", b & 0xff));
+        }
+        return builder.toString();
     }
 
     public boolean isUp() {
-        return state == State.UP;
+        return localPort != 0;
     }
 
     public boolean isBusy() {
@@ -92,8 +98,9 @@ public class WarpManager implements Tunnel {
         return error;
     }
 
+    /** On unless the user turned it off. */
     public boolean isEnabled() {
-        return prefs().getBoolean("enabled", false);
+        return prefs().getBoolean("enabled", true);
     }
 
     public boolean usesImportedConfig() {
@@ -102,6 +109,37 @@ public class WarpManager implements Tunnel {
 
     public int getPort() {
         return prefs().getInt("port", PORTS[0]);
+    }
+
+    public String getEndpoint() {
+        return prefs().getString("endpoint", "");
+    }
+
+    public String getDns() {
+        return prefs().getString("dns", "1.1.1.1, 1.0.0.1");
+    }
+
+    public int getMtu() {
+        return prefs().getInt("mtu", 1280);
+    }
+
+    public void setEndpoint(String value) {
+        prefs().edit().putString("endpoint", value.trim()).apply();
+        restartIfEnabled();
+    }
+
+    public void setDns(String value) {
+        if (value.trim().isEmpty()) {
+            prefs().edit().remove("dns").apply();
+        } else {
+            prefs().edit().putString("dns", value.trim()).apply();
+        }
+        restartIfEnabled();
+    }
+
+    public void setMtu(int value) {
+        prefs().edit().putInt("mtu", Math.max(576, Math.min(1500, value))).apply();
+        restartIfEnabled();
     }
 
     public void setListener(Runnable listener) {
@@ -116,35 +154,48 @@ public class WarpManager implements Tunnel {
         });
     }
 
-    /** The system VPN consent dialog to show first, or null if it was already given. */
-    public Intent consentIntent() {
-        return GoBackend.VpnService.prepare(ApplicationLoader.applicationContext);
+    /** Points a Telegram account at the tunnel; false if the tunnel is not up. */
+    public boolean applyTo(int account) {
+        int port = localPort;
+        if (port == 0) {
+            return false;
+        }
+        ConnectionsManager.native_setProxySettings(account, "127.0.0.1", port, user, password, "");
+        return true;
     }
 
     public void connectOnStart() {
-        if (isEnabled() && consentIntent() == null) {
+        if (isEnabled() && !MessagesController.getGlobalMainSettings().getBoolean("proxy_enabled", false)) {
             connect();
         }
     }
 
     public void connect() {
+        prefs().edit().putBoolean("enabled", true).apply();
         run(() -> {
-            Config config = buildConfig();
-            backend().setState(this, State.UP, config);
-            prefs().edit().putBoolean("enabled", true).apply();
+            stopProcess();
+            start();
             AndroidUtilities.runOnUIThread(() -> {
                 disableProxy();
-                reconnectTelegram();
+                applyToAll();
             });
         });
     }
 
     public void disconnect() {
+        prefs().edit().putBoolean("enabled", false).apply();
         run(() -> {
-            prefs().edit().putBoolean("enabled", false).apply();
-            backend().setState(this, State.DOWN, null);
-            AndroidUtilities.runOnUIThread(this::reconnectTelegram);
+            stopProcess();
+            AndroidUtilities.runOnUIThread(this::applyDirect);
         });
+    }
+
+    private void restartIfEnabled() {
+        if (isEnabled()) {
+            connect();
+        } else {
+            notifyListener();
+        }
     }
 
     public void nextPort() {
@@ -156,11 +207,7 @@ public class WarpManager implements Tunnel {
             }
         }
         prefs().edit().putInt("port", next).apply();
-        if (isUp()) {
-            connect();
-        } else {
-            notifyListener();
-        }
+        restartIfEnabled();
     }
 
     public void importConfig(InputStream stream) {
@@ -173,16 +220,21 @@ public class WarpManager implements Tunnel {
             // fails here on anything that is not a WireGuard config
             Config.parse(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
             prefs().edit().putString("conf", text).apply();
+            if (isEnabled()) {
+                AndroidUtilities.runOnUIThread(this::connect);
+            }
         });
     }
 
-    /** Forgets the imported config and the registered account. */
+    /** Forgets the imported config, the settings and the registered account. */
     public void reset() {
         run(() -> {
-            prefs().edit().putBoolean("enabled", false).apply();
-            backend().setState(this, State.DOWN, null);
+            stopProcess();
             prefs().edit().clear().apply();
-            AndroidUtilities.runOnUIThread(this::reconnectTelegram);
+            AndroidUtilities.runOnUIThread(() -> {
+                applyDirect();
+                connect();
+            });
         });
     }
 
@@ -200,68 +252,157 @@ public class WarpManager implements Tunnel {
             } catch (Throwable e) {
                 FileLog.e(e);
                 error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                AndroidUtilities.runOnUIThread(this::applyDirect);
             }
             busy = false;
             notifyListener();
         });
     }
 
-    private GoBackend backend() {
-        if (backend == null) {
-            backend = new GoBackend(ApplicationLoader.applicationContext);
-        }
-        return backend;
-    }
-
-    /** A manual proxy inside the tunnel would bypass the point of it. */
-    private void disableProxy() {
-        SharedPreferences preferences = MessagesController.getGlobalMainSettings();
-        if (preferences.getBoolean("proxy_enabled", false)) {
-            preferences.edit().putBoolean("proxy_enabled", false).apply();
-            ConnectionsManager.setProxySettings(false, null);
-            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
-        }
-    }
-
-    private void reconnectTelegram() {
+    private void applyToAll() {
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            applyTo(a);
             if (UserConfig.getInstance(a).isClientActivated() || a == UserConfig.selectedAccount) {
                 ConnectionsManager.getInstance(a).checkConnection();
             }
         }
     }
 
-    private Config buildConfig() throws Exception {
-        String appId = ApplicationLoader.applicationContext.getPackageName();
+    /** Back to no proxy, unless the user has a manual one. */
+    private void applyDirect() {
+        if (localPort != 0 || MessagesController.getGlobalMainSettings().getBoolean("proxy_enabled", false)) {
+            return;
+        }
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            ConnectionsManager.native_setProxySettings(a, "", 1080, "", "", "");
+        }
+    }
+
+    /** A manual proxy and the tunnel cannot both carry the connection. */
+    private void disableProxy() {
+        SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        if (preferences.getBoolean("proxy_enabled", false)) {
+            preferences.edit().putBoolean("proxy_enabled", false).apply();
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
+        }
+    }
+
+    private synchronized void stopProcess() {
+        localPort = 0;
+        if (process != null) {
+            process.destroy();
+            process = null;
+        }
+    }
+
+    /** Starts the proxy, trying the other usual WARP ports if the chosen one does not answer. */
+    private void start() throws Exception {
+        String privateKey, publicKey, presharedKey = "", addresses, dns = getDns(), host;
+        int mtu = getMtu();
+        int port;
         String imported = prefs().getString("conf", null);
         if (imported != null) {
             Config config = Config.parse(new ByteArrayInputStream(imported.getBytes(StandardCharsets.UTF_8)));
             Interface source = config.getInterface();
-            Interface.Builder builder = new Interface.Builder()
-                    .setKeyPair(source.getKeyPair())
-                    .addAddresses(source.getAddresses())
-                    .addDnsServers(source.getDnsServers())
-                    .includeApplication(appId);
-            if (source.getMtu().isPresent()) {
-                builder.setMtu(source.getMtu().get());
+            Peer peer = config.getPeers().get(0);
+            privateKey = source.getKeyPair().getPrivateKey().toBase64();
+            publicKey = peer.getPublicKey().toBase64();
+            if (peer.getPreSharedKey().isPresent()) {
+                presharedKey = peer.getPreSharedKey().get().toBase64();
             }
-            return new Config.Builder().setInterface(builder.build()).addPeers(config.getPeers()).build();
+            addresses = TextUtils.join(",", source.getAddresses());
+            host = peer.getEndpoint().get().getHost();
+            port = peer.getEndpoint().get().getPort();
+        } else {
+            if (!prefs().contains("private_key")) {
+                register();
+            }
+            privateKey = prefs().getString("private_key", "");
+            publicKey = prefs().getString("peer_key", "");
+            addresses = prefs().getString("addresses", "");
+            host = ENDPOINT_HOST;
+            port = getPort();
         }
-        if (!prefs().contains("private_key")) {
-            register();
+        String custom = getEndpoint();
+        if (!custom.isEmpty()) {
+            int colon = custom.lastIndexOf(':');
+            if (colon > 0 && custom.indexOf(']', colon) < 0) {
+                host = custom.substring(0, colon);
+                port = Integer.parseInt(custom.substring(colon + 1));
+            } else {
+                host = custom;
+            }
         }
-        Interface.Builder builder = new Interface.Builder()
-                .parsePrivateKey(prefs().getString("private_key", ""))
-                .parseAddresses(prefs().getString("addresses", ""))
-                .parseDnsServers("1.1.1.1, 1.0.0.1")
-                .parseMtu("1280")
-                .includeApplication(appId);
-        Peer.Builder peer = new Peer.Builder()
-                .parsePublicKey(prefs().getString("peer_key", ""))
-                .parseAllowedIPs("0.0.0.0/0, ::/0")
-                .parseEndpoint(ENDPOINT_HOST + ":" + getPort())
-                .parsePersistentKeepalive("25");
-        return new Config.Builder().setInterface(builder.build()).addPeer(peer.build()).build();
+        InetAddress[] resolved = InetAddress.getAllByName(host.replace("[", "").replace("]", ""));
+        InetAddress address = resolved[0];
+        for (InetAddress candidate : resolved) {
+            if (candidate instanceof Inet4Address) {
+                address = candidate;
+                break;
+            }
+        }
+        String ip = address instanceof Inet4Address ? address.getHostAddress() : "[" + address.getHostAddress() + "]";
+
+        LinkedHashSet<Integer> ports = new LinkedHashSet<>();
+        ports.add(port);
+        if (imported == null && custom.isEmpty()) {
+            for (int p : PORTS) {
+                ports.add(p);
+            }
+        }
+        Exception last = null;
+        for (int candidate : ports) {
+            try {
+                launch("private_key=" + privateKey + "\npublic_key=" + publicKey + "\npreshared_key=" + presharedKey
+                        + "\naddress=" + addresses + "\ndns=" + dns + "\nmtu=" + mtu + "\nendpoint=" + ip + ":" + candidate
+                        + "\nuser=" + user + "\npassword=" + password + "\n\n");
+                return;
+            } catch (IOException e) {
+                last = e;
+            }
+        }
+        throw last;
+    }
+
+    private void launch(String config) throws IOException {
+        File binary = new File(ApplicationLoader.applicationContext.getApplicationInfo().nativeLibraryDir, "libwarpproxy.so");
+        if (!binary.exists()) {
+            throw new IOException("WARP engine is not available on this processor");
+        }
+        Process started = new ProcessBuilder(binary.getAbsolutePath()).redirectErrorStream(true).start();
+        OutputStream input = started.getOutputStream();
+        input.write(config.getBytes(StandardCharsets.UTF_8));
+        input.flush(); // stays open: the engine exits when the app does
+        BufferedReader output = new BufferedReader(new InputStreamReader(started.getInputStream(), StandardCharsets.UTF_8));
+        String line = output.readLine();
+        if (line == null || !line.startsWith("PORT ")) {
+            started.destroy();
+            throw new IOException(line == null ? "WARP engine stopped" : line);
+        }
+        synchronized (this) {
+            process = started;
+            localPort = Integer.parseInt(line.substring(5).trim());
+        }
+        new Thread(() -> {
+            try {
+                while (output.readLine() != null) {
+                    // drain
+                }
+            } catch (IOException ignore) {
+            }
+            boolean died;
+            synchronized (this) {
+                died = process == started;
+            }
+            if (died) {
+                stopProcess();
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (isEnabled()) {
+                        connect();
+                    }
+                });
+            }
+        }, "warp-engine").start();
     }
 
     private void register() throws Exception {

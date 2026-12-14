@@ -12,6 +12,10 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.content.Context;
+import org.telegram.chagram.glass.LiquidToggleView;
+import org.telegram.chagram.glass.LiquidGlass;
+import android.widget.FrameLayout;
+import android.view.ViewGroup;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -38,7 +42,61 @@ import org.telegram.ui.Cells.BaseCell;
 
 import me.vkryl.android.animator.BoolAnimator;
 
-public class Switch extends View implements Theme.Colorable {
+public class Switch extends FrameLayout implements Theme.Colorable {
+
+    // CHaGRAM: the liquid glass library's toggle, when it can run
+    private LiquidToggleView liquid;
+
+    private boolean liquidActive() {
+        return liquid != null && liquid.getVisibility() == VISIBLE;
+    }
+
+    private void updateLiquid() {
+        final boolean use = iconDrawable == null && drawIconType == 0 && LiquidGlass.isAvailable(getContext());
+        if (use && liquid == null && attachedToWindow) {
+            liquid = new LiquidToggleView(getContext());
+            liquid.setChecked(isChecked);
+            liquid.setScaleX(0.7f);
+            liquid.setScaleY(0.7f);
+            addView(liquid, new FrameLayout.LayoutParams(AndroidUtilities.dp(80), AndroidUtilities.dp(44)));
+        }
+        if (liquid != null) {
+            liquid.setVisibility(use ? VISIBLE : GONE);
+        }
+        if (use) {
+            setClipChildren(false);
+            setClipToPadding(false);
+            if (getParent() instanceof ViewGroup) {
+                ((ViewGroup) getParent()).setClipChildren(false);
+            }
+        }
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        setMeasuredDimension(getDefaultSize(getSuggestedMinimumWidth(), widthMeasureSpec), getDefaultSize(getSuggestedMinimumHeight(), heightMeasureSpec));
+        if (liquid != null && isAttachedToWindow()) {
+            liquid.measure(MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(80), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(44), MeasureSpec.EXACTLY));
+        }
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        if (liquid != null) {
+            final int x = (right - left - AndroidUtilities.dp(80)) / 2;
+            final int y = (bottom - top - AndroidUtilities.dp(44)) / 2;
+            liquid.layout(x, y, x + AndroidUtilities.dp(80), y + AndroidUtilities.dp(44));
+        }
+    }
+
+    @Override
+    public void setPressed(boolean pressed) {
+        super.setPressed(pressed);
+        if (liquid != null) {
+            liquid.setHeld(pressed);
+        }
+    }
+
 
     @Override
     public void updateColors() {
@@ -111,6 +169,7 @@ public class Switch extends View implements Theme.Colorable {
         paint2.setStrokeWidth(AndroidUtilities.dp(2));
 
         setHapticFeedbackEnabled(true);
+        setWillNotDraw(false);
     }
 
     @Keep
@@ -157,6 +216,7 @@ public class Switch extends View implements Theme.Colorable {
 
     public void setDrawIconType(int type) {
         drawIconType = type;
+        updateLiquid();
     }
 
     public void setDrawRipple(boolean value) {
@@ -266,6 +326,7 @@ public class Switch extends View implements Theme.Colorable {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         attachedToWindow = true;
+        updateLiquid();
     }
 
     @Override
@@ -285,6 +346,9 @@ public class Switch extends View implements Theme.Colorable {
     public void setChecked(boolean checked, int iconType, boolean animated) {
         if (checked != isChecked) {
             isChecked = checked;
+            if (liquid != null) {
+                liquid.setChecked(checked);
+            }
             if (attachedToWindow && animated) {
                 animateToCheckedState(checked);
             } else {
@@ -307,6 +371,7 @@ public class Switch extends View implements Theme.Colorable {
         } else {
             iconDrawable = null;
         }
+        updateLiquid();
         invalidate();
     }
 
@@ -317,6 +382,7 @@ public class Switch extends View implements Theme.Colorable {
     public void setDrawIconType(int iconType, boolean animated) {
         if (drawIconType != iconType) {
             drawIconType = iconType;
+            updateLiquid();
             if (attachedToWindow && animated) {
                 animateIcon(iconType == 0);
             } else {
@@ -378,7 +444,7 @@ public class Switch extends View implements Theme.Colorable {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (getVisibility() != VISIBLE) {
+        if (getVisibility() != VISIBLE || liquidActive()) {
             return;
         }
 

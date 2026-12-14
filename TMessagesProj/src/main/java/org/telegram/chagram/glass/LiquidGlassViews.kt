@@ -1,6 +1,16 @@
 package org.telegram.chagram.glass
 
 import android.content.Context
+import org.telegram.ui.ActionBar.Theme
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.key
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Canvas
+import android.view.ViewGroup
+import android.view.MotionEvent
+import android.view.GestureDetector
+import android.content.res.Configuration
 import android.content.ContextWrapper
 import android.os.Build
 import android.view.View
@@ -154,41 +164,80 @@ abstract class LiquidSourceView(
     }
 }
 
+/** Follows the theme picked in Telegram, which the catalog's components ask the configuration about. */
+@Composable
+private fun TelegramTheme(content: @Composable () -> Unit) {
+    val current = LocalConfiguration.current
+    val night = if (Theme.isCurrentThemeDark()) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+    val configuration = Configuration(current).apply {
+        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+    }
+    CompositionLocalProvider(LocalConfiguration provides configuration, content = content)
+}
+
 /**
- * The library's liquid bottom bar (container and selection lens, after LiquidBottomTabs) behind
- * Telegram's own tab views, which keep their icons, counters and long press menus.
+ * The catalog's LiquidBottomTabs, unchanged, with Telegram's tab views drawn as its tab contents:
+ * icons and counters are part of the glass layers, as in the library. The real views stay
+ * underneath, not drawing, and receive the clicks.
  */
 class LiquidTabsView(
     context: Context,
     source: GlassSource,
     root: View,
-    private val tabs: View
+    private val tabs: ViewGroup
 ) : LiquidSourceView(context, source, root) {
+
+    fun interface Selection {
+        fun get(): View?
+    }
+
+    private var selection: Selection = Selection { null }
+    private var inset = 0f
 
     private var barLeft by mutableFloatStateOf(0f)
     private var barTop by mutableFloatStateOf(0f)
     private var barWidth by mutableFloatStateOf(0f)
     private var barHeight by mutableFloatStateOf(0f)
-    private var lensLeft by mutableFloatStateOf(0f)
-    private var lensWidth by mutableFloatStateOf(0f)
-    private var containerColor by mutableStateOf(Color.White.copy(0.4f))
+    private var items by mutableStateOf<List<View>>(emptyList())
+    private var selected by mutableIntStateOf(0)
+    private var redraw by mutableIntStateOf(0)
+    private var downOnSelected = false
 
-    /** Left and width of the selected tab inside the bar, filled by the owner on every frame. */
-    fun interface Selection {
-        fun get(out: FloatArray)
-    }
+    private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent) = true
+        override fun onSingleTapUp(e: MotionEvent): Boolean {
+            items.getOrNull(selected)?.performClick()
+            return true
+        }
 
-    private var selection: Selection? = null
-    private var inset = 0f
-    private val out = FloatArray(2)
+        override fun onLongPress(e: MotionEvent) {
+            items.getOrNull(selected)?.performLongClick()
+        }
+    })
 
     fun setSelection(selection: Selection, inset: Float) {
         this.selection = selection
         this.inset = inset
     }
 
-    fun setContainerColor(color: Int) {
-        containerColor = Color(color).copy(alpha = 0.4f)
+    /** Something inside the tabs changed (counter, animated icon). */
+    fun refresh() {
+        redraw++
+    }
+
+    // the lens covers the selected tab: keep its own tap (scroll up) and long press
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            val tab = items.getOrNull(selected)
+            downOnSelected = false
+            if (tab != null) {
+                val x = event.x - tabs.left - tabs.translationX - tab.left
+                val y = event.y - barTop
+                downOnSelected = x >= 0 && x < tab.width && y >= 0 && y < barHeight
+            }
+        }
+        if (downOnSelected) gestures.onTouchEvent(event)
+        return super.dispatchTouchEvent(event) || downOnSelected
     }
 
     override fun onFrame() {
@@ -198,45 +247,84 @@ class LiquidTabsView(
         barTop = tabs.top + tabs.translationY + inset
         barWidth = tabs.width - inset * 2
         barHeight = tabs.height - inset * 2
-        selection?.let {
-            it.get(out)
-            lensLeft = out[0]
-            lensWidth = out[1]
-        }
+        val visible = (0 until tabs.childCount).map { tabs.getChildAt(it) }.filter { it.visibility == View.VISIBLE }
+        if (visible != items) items = visible
+        val index = visible.indexOf(selection.get())
+        if (index >= 0) selected = index
     }
 
     @Composable
     override fun Content() {
         val backdrop = remember { backdrop() }
         val density = LocalDensity.current
-        Box(Modifier.fillMaxSize()) {
-            if (barWidth <= 0f || barHeight <= 0f) return@Box
-            Box(
-                Modifier
-                    .offset { IntOffset(barLeft.roundToInt(), barTop.roundToInt()) }
-                    .size(with(density) { barWidth.toDp() }, with(density) { barHeight.toDp() })
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { Capsule() },
-                        effects = {
-                            vibrancy()
-                            blur(8f.dp.toPx())
-                            lens(24f.dp.toPx(), 24f.dp.toPx())
+        TelegramTheme {
+            Box(Modifier.fillMaxSize()) {
+                val list = items
+                if (barWidth <= 0f || barHeight <= 0f || list.isEmpty()) return@Box
+                val top = barTop + barHeight / 2f - with(density) { 32.dp.toPx() }
+                key(list.size) {
+                    LiquidBottomTabs(
+                        selectedTabIndex = remember { { selected } },
+                        onTabSelected = { index ->
+                            if (index != selected) items.getOrNull(index)?.performClick()
                         },
-                        onDrawSurface = { drawRect(containerColor) }
-                    )
-            )
-            if (lensWidth > 0f) {
-                Box(
-                    Modifier
-                        .offset { IntOffset((tabs.left + tabs.translationX + lensLeft).roundToInt(), (barTop + 4.dp.toPx()).roundToInt()) }
-                        .size(with(density) { lensWidth.toDp() }, with(density) { barHeight.toDp() } - 8.dp)
-                        .drawBackdrop(
-                            backdrop = backdrop,
-                            shape = { Capsule() },
-                            effects = { lens(10f.dp.toPx(), 14f.dp.toPx(), chromaticAberration = true) },
-                            onDrawSurface = { drawRect(Color.Gray.copy(0.14f)) }
-                        )
+                        backdrop = backdrop,
+                        tabsCount = list.size,
+                        modifier = Modifier
+                            .offset { IntOffset(barLeft.roundToInt(), top.roundToInt()) }
+                            .width(with(density) { barWidth.toDp() })
+                    ) {
+                        list.indices.forEach { index ->
+                            LiquidBottomTab(
+                                onClick = { items.getOrNull(index)?.performClick() },
+                                onLongClick = { items.getOrNull(index)?.performLongClick() }
+                            ) {
+                                Canvas(Modifier.fillMaxSize()) {
+                                    redraw
+                                    val tab = items.getOrNull(index) ?: return@Canvas
+                                    drawIntoCanvas { canvas ->
+                                        val native = canvas.nativeCanvas
+                                        native.save()
+                                        native.translate((size.width - tab.width) / 2f, (size.height - tab.height) / 2f)
+                                        tab.draw(native)
+                                        native.restore()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The catalog's LiquidToggle for Telegram's Switch. */
+class LiquidToggleView(context: Context) : LiquidComposeView(context) {
+
+    private var checked by mutableStateOf(false)
+    private var held by mutableStateOf(false)
+
+    fun setChecked(value: Boolean) {
+        checked = value
+    }
+
+    fun setHeld(value: Boolean) {
+        held = value
+    }
+
+    // the row decides about taps, the switch only shows them
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean = false
+
+    @Composable
+    override fun Content() {
+        TelegramTheme {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                LiquidToggle(
+                    selected = remember { { checked } },
+                    onSelect = {},
+                    backdrop = emptyBackdrop(),
+                    held = remember { { held } }
                 )
             }
         }
@@ -280,7 +368,7 @@ class LiquidButtonSurface(
 }
 
 /** The library's LiquidSlider, for the camera zoom. */
-class LiquidSliderView(context: Context) : LiquidComposeView(context) {
+class LiquidSliderView(context: Context, private val onCamera: Boolean) : LiquidComposeView(context) {
 
     fun interface Listener {
         fun onValueChange(value: Float)
@@ -299,8 +387,10 @@ class LiquidSliderView(context: Context) : LiquidComposeView(context) {
 
     @Composable
     override fun Content() {
+        TelegramTheme {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
             LiquidSlider(
+                onCamera = onCamera,
                 value = { sliderValue },
                 onValueChange = {
                     sliderValue = it
@@ -311,6 +401,7 @@ class LiquidSliderView(context: Context) : LiquidComposeView(context) {
                 backdrop = emptyBackdrop(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
             )
+        }
         }
     }
 }
