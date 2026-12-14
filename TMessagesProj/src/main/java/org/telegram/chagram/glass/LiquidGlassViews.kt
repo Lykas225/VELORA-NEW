@@ -302,15 +302,15 @@ class LiquidTabsView(
 /** The catalog's LiquidToggle for Telegram's Switch. */
 class LiquidToggleView(context: Context) : LiquidComposeView(context) {
 
-    private var checked by mutableStateOf(false)
-    private var held by mutableStateOf(false)
+    private var toggleChecked by mutableStateOf(false)
+    private var toggleHeld by mutableStateOf(false)
 
     fun setChecked(value: Boolean) {
-        checked = value
+        toggleChecked = value
     }
 
     fun setHeld(value: Boolean) {
-        held = value
+        toggleHeld = value
     }
 
     // the row decides about taps, the switch only shows them
@@ -321,10 +321,10 @@ class LiquidToggleView(context: Context) : LiquidComposeView(context) {
         TelegramTheme {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 LiquidToggle(
-                    selected = remember { { checked } },
+                    selected = remember { { toggleChecked } },
                     onSelect = {},
                     backdrop = emptyBackdrop(),
-                    held = remember { { held } }
+                    held = remember { { toggleHeld } }
                 )
             }
         }
