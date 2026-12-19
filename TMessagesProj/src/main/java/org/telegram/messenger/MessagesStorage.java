@@ -2596,6 +2596,29 @@ public class MessagesStorage extends BaseController {
         });
     }
 
+    /**
+     * Topics of a forum that are unread although their last message is at or below maxId: [topic_id, top_message] pairs.
+     */
+    public void loadUnreadTopicsUpTo(long dialogId, int maxId, Consumer<ArrayList<long[]>> callback) {
+        storageQueue.postRunnable(() -> {
+            ArrayList<long[]> result = new ArrayList<>();
+            SQLiteCursor cursor = null;
+            try {
+                cursor = database.queryFinalized(String.format(Locale.US, "SELECT topic_id, top_message FROM topics WHERE did = %d AND top_message > 0 AND top_message <= %d AND (unread_count > 0 OR unread_mentions > 0)", dialogId, maxId));
+                while (cursor.next()) {
+                    result.add(new long[]{cursor.longValue(0), cursor.intValue(1)});
+                }
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
+            }
+            callback.accept(result);
+        });
+    }
+
     public void loadTopics(long dialogId, Consumer<ArrayList<TLRPC.TL_forumTopic>> callback) {
         storageQueue.postRunnable(() -> {
             ArrayList<TLRPC.TL_forumTopic> topics = null;
