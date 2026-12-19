@@ -37,6 +37,8 @@ import java.util.Locale;
 
 public class DownloadController extends BaseController implements NotificationCenter.NotificationCenterDelegate {
 
+    private final AccessibilityProgressAnnouncer accessibilityProgressAnnouncer = new AccessibilityProgressAnnouncer();
+
     public interface FileDownloadProgressListener {
         void onFailedDownload(String fileName, boolean canceled);
         void onSuccessDownload(String fileName);
@@ -325,6 +327,8 @@ public class DownloadController extends BaseController implements NotificationCe
             getNotificationCenter().addObserver(DownloadController.this, NotificationCenter.fileLoaded);
             getNotificationCenter().addObserver(DownloadController.this, NotificationCenter.fileLoadProgressChanged);
             getNotificationCenter().addObserver(DownloadController.this, NotificationCenter.fileUploadProgressChanged);
+            getNotificationCenter().addObserver(DownloadController.this, NotificationCenter.fileUploaded);
+            getNotificationCenter().addObserver(DownloadController.this, NotificationCenter.fileUploadFailed);
             getNotificationCenter().addObserver(DownloadController.this, NotificationCenter.httpFileDidLoad);
             getNotificationCenter().addObserver(DownloadController.this, NotificationCenter.httpFileDidFailedLoad);
             loadAutoDownloadConfig(false);
@@ -1306,6 +1310,7 @@ public class DownloadController extends BaseController implements NotificationCe
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.fileLoadFailed || id == NotificationCenter.httpFileDidFailedLoad) {
             String fileName = (String) args[0];
+            accessibilityProgressAnnouncer.onFinished(fileName, false, false);
             Integer canceled = (Integer) args[1];
             listenerInProgress = true;
             ArrayList<WeakReference<FileDownloadProgressListener>> arrayList = loadingFileObservers.get(fileName);
@@ -1329,6 +1334,7 @@ public class DownloadController extends BaseController implements NotificationCe
         } else if (id == NotificationCenter.fileLoaded || id == NotificationCenter.httpFileDidLoad) {
             listenerInProgress = true;
             String fileName = (String) args[0];
+            accessibilityProgressAnnouncer.onFinished(fileName, false, true);
             ArrayList<MessageObject> messageObjects = loadingFileMessagesObservers.get(fileName);
             if (messageObjects != null) {
                 for (int a = 0, size = messageObjects.size(); a < size; a++) {
@@ -1364,9 +1370,12 @@ public class DownloadController extends BaseController implements NotificationCe
                         reference.get().onProgressDownload(fileName, loadedSize, totalSize);
                     }
                 }
+                accessibilityProgressAnnouncer.onProgress(fileName, loadedSize, totalSize, false);
             }
             listenerInProgress = false;
             processLaterArrays();
+        } else if (id == NotificationCenter.fileUploaded || id == NotificationCenter.fileUploadFailed) {
+            accessibilityProgressAnnouncer.onFinished((String) args[0], true, id == NotificationCenter.fileUploaded);
         } else if (id == NotificationCenter.fileUploadProgressChanged) {
             listenerInProgress = true;
             String fileName = (String) args[0];
@@ -1381,6 +1390,7 @@ public class DownloadController extends BaseController implements NotificationCe
                         reference.get().onProgressUpload(fileName, loadedSize, totalSize, enc);
                     }
                 }
+                accessibilityProgressAnnouncer.onProgress(fileName, loadedSize, totalSize, true);
             }
             listenerInProgress = false;
             processLaterArrays();
