@@ -4986,6 +4986,10 @@
     <string name="MessagePlayed_one">Played</string>
     <string name="MessagePlayed_other">%1$d Played</string>
     <!--accessibility descriptions-->
+    <string name="AccDescrDownloadProgress">Downloading, %1$d%%</string>
+    <string name="AccDescrUploadProgress">Uploading, %1$d%%</string>
+    <string name="AccDescrDownloadComplete">Download complete</string>
+    <string name="AccDescrUploadComplete">Upload complete</string>
     <string name="AccDescrGroup">Group</string>
     <string name="AccDescrChannel">Channel</string>
     <string name="AccDescrTopic">Topic</string>
