@@ -918,6 +918,34 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
+    /**
+     * Reading a forum in "View as messages" mode reads the forum as one dialog and leaves its topics unread,
+     * while the chat list badge and the folder counters of a forum both count unread topics.
+     * Marks read every topic whose last message is at or below maxId: the merged history has shown all of it by then.
+     */
+    public void markForumTopicsAsReadUpTo(long did, int maxId) {
+        getMessagesStorage().loadUnreadTopicsUpTo(did, maxId, topics -> {
+            if (topics.isEmpty()) {
+                return;
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                for (int i = 0; i < topics.size(); i++) {
+                    long topicId = topics.get(i)[0];
+                    int topMessage = (int) topics.get(i)[1];
+                    markDialogAsRead(did, topMessage, 0, 0, false, topicId, 0, true, 0);
+                    getMessagesStorage().updateRepliesMaxReadId(-did, topicId, topMessage, 0, true);
+                }
+                getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                    getMessagesStorage().resetAllUnreadCounters(false);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        sortDialogs(null);
+                        getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
+                    });
+                });
+            });
+        });
+    }
+
     public SparseArray<ImageUpdater> photoSuggestion = new SparseArray<>();
 
     public String getFullName(long dialogId) {

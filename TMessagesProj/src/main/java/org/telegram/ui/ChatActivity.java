@@ -931,6 +931,7 @@ public class ChatActivity extends BaseFragment implements
     private boolean firstLoading = true;
     private boolean chatWasReset;
     private boolean firstUnreadSent;
+    private int forumTopicsReadMaxId;
     private int loadsCount;
     private int last_message_id = 0;
     private long mergeDialogId;
@@ -1491,6 +1492,15 @@ public class ChatActivity extends BaseFragment implements
 
     public boolean isForumInViewAsMessagesMode() {
         return ChatObject.isForum(currentChat) && !isTopic || ChatObject.isMonoForum(currentChat) && getTopicId() == 0L && !isSubscriberSuggestions;
+    }
+
+    // the merged history of a forum reads the forum as a whole, which leaves its topics unread, see MessagesController.markForumTopicsAsReadUpTo
+    private void markForumTopicsAsReadUpTo(int maxId) {
+        if (maxId <= forumTopicsReadMaxId || !ChatObject.isForum(currentChat) || isTopic) {
+            return;
+        }
+        forumTopicsReadMaxId = maxId;
+        getMessagesController().markForumTopicsAsReadUpTo(dialog_id, maxId);
     }
 
     @Override
@@ -17487,6 +17497,7 @@ public class ChatActivity extends BaseFragment implements
                     inlineUpdate1();
                 }
                 getMessagesController().markDialogAsRead(dialog_id, maxPositiveUnreadId, maxNegativeUnreadId, maxUnreadDate, false, threadId, counterDecrement, maxPositiveUnreadId == minMessageId[0] || maxNegativeUnreadId == minMessageId[0], scheduledRead);
+                markForumTopicsAsReadUpTo(maxPositiveUnreadId);
                 firstUnreadSent = true;
             } else if (!firstUnreadSent && currentEncryptedChat == null) {
                 if (chatLayoutManager.findFirstVisibleItemPosition() == 0) {
@@ -17497,6 +17508,9 @@ public class ChatActivity extends BaseFragment implements
                         inlineUpdate2();
                     }
                     getMessagesController().markDialogAsRead(dialog_id, minMessageId[0], minMessageId[0], maxDate[0], false, threadId, 0, true, scheduledRead);
+                    if (forwardEndReached[0]) {
+                        markForumTopicsAsReadUpTo(minMessageId[0]);
+                    }
                     if (isTopic && replyOriginalChat != null) {
                         getMessagesStorage().updateRepliesMaxReadId(replyOriginalChat.id, replyOriginalMessageId, Math.max(maxPositiveUnreadId, replyMaxReadId), 0, true);
                     }
