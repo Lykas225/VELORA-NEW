@@ -15,6 +15,7 @@ import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import java.util.concurrent.ScheduledExecutorService;
 import org.jni_zero.NativeMethods;
@@ -442,8 +443,9 @@ public class JavaAudioDeviceModule implements AudioDeviceModule {
    * recording is started may cause a temporary interruption if the audio routing changes.
    */
   @RequiresApi(Build.VERSION_CODES.M)
-  public void setPreferredInputDevice(AudioDeviceInfo preferredInputDevice) {
-    Logging.d(TAG, "setPreferredInputDevice: " + preferredInputDevice.getId());
+  public void setPreferredInputDevice(@Nullable AudioDeviceInfo preferredInputDevice) {
+    // Telegram: null clears the preference (the log line used to throw on it).
+    Logging.d(TAG, "setPreferredInputDevice: " + (preferredInputDevice != null ? preferredInputDevice.getId() : null));
     audioInput.setPreferredDevice(preferredInputDevice);
   }
 

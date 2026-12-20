@@ -2299,6 +2299,13 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                         options.add(2);
                     }
 
+                    if (CallAudioDevice.isBuiltInMicSupported() && (service.isBluetoothHeadsetConnected() || service.isHeadsetPlugged())) {
+                        // the microphone is chosen apart from the output: the headset can play while the phone records
+                        names.add(getString(SharedConfig.callBuiltInMic ? R.string.VoipMicUseHeadset : R.string.VoipMicUsePhone));
+                        icons.add(SharedConfig.callBuiltInMic ? (service.isBluetoothHeadsetConnected() ? R.drawable.msg_voice_bluetooth : R.drawable.msg_voice_headphones) : R.drawable.msg_voice_phone);
+                        options.add(MIC_OPTION);
+                    }
+
                     int n = names.size();
                     CharSequence[] itemsArray = new CharSequence[n];
                     int[] iconsArray = new int[n];
@@ -2314,6 +2321,14 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                                             return;
                                         }
                                         int newValue = options.get(which);
+                                        if (newValue == MIC_OPTION) {
+                                            final boolean builtIn = !SharedConfig.callBuiltInMic;
+                                            CallAudioDevice.setBuiltInMic(builtIn);
+                                            BulletinFactory.of(topBulletinContainer, new DarkBlueThemeResourcesProvider())
+                                                .createSimpleBulletin(getContext().getResources().getDrawable(builtIn ? R.drawable.msg_voice_phone : (service.isBluetoothHeadsetConnected() ? R.drawable.msg_voice_bluetooth : R.drawable.msg_voice_headphones)).mutate(), getString(builtIn ? R.string.VoipMicSwitchedToPhone : R.string.VoipMicSwitchedToHeadset))
+                                                .show(isBulletinTop());
+                                            return;
+                                        }
                                         cacheAudioOutputValue = newValue;
                                         updateState(true, true);
                                         cacheAudioOutputValue = null;
@@ -10079,6 +10094,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         }));
     }
 
+    private static final int MIC_OPTION = 3; // an item of the sound sheet that is no audio output
     private Integer cacheAudioOutputValue;
     public int getAudioOutputValue() {
         if (cacheAudioOutputValue != null) return cacheAudioOutputValue;

@@ -7,7 +7,8 @@ keep rules are the module's `consumer-rules.pro`.
 `org.webrtc` here is the WebRTC Android SDK's Java sources of the `TMessagesProj/jni/voip/webrtc` submodule (M159), as
 they are, except:
 
-- **Five patches**, each marked `// Telegram:` (search for it after an update and apply them again):
+- **Six patches**, each marked `// Telegram:` (search for it after an update and apply them again):
+  - `JavaAudioDeviceModule.setPreferredInputDevice`: accepts null, which clears the preferred input device (used to choose the built-in microphone in calls);
   - `Camera2Session`: capture session errors (`IllegalStateException`, `SecurityException`) are reported instead of crashing the camera thread;
   - `SurfaceTextureHelper.updateTexImage`: an abandoned `SurfaceTexture` while the helper is released;
   - `YuvConverter.convert`: a lost GL context;

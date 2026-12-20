@@ -34,3 +34,34 @@ subprojects {
         }
     }
 }
+// PikmiGram compatibility: retain the standalone fallback used by legacy
+// library modules and infer namespaces for Android library modules without one.
+subprojects {
+    plugins.withId('com.android.library') {
+        android {
+            buildTypes {
+                standalone {
+                    initWith release
+                    matchingFallbacks = ['release']
+                }
+            }
+        }
+    }
+
+    if (project.projectDir.absolutePath.contains('/TMessagesProj_Modules/media/')) {
+        project.plugins.withId('com.android.library') {
+            project.android {
+                if (namespace == null) {
+                    def manifestFile = file("${project.projectDir}/src/main/AndroidManifest.xml")
+                    if (manifestFile.exists()) {
+                        def manifestText = manifestFile.getText('UTF-8')
+                        def manifestMatcher = manifestText =~ /<manifest[^>]*package=["']([^"']+)["']/
+                        if (manifestMatcher.find()) {
+                            namespace manifestMatcher.group(1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

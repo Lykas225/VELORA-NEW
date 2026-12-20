@@ -1,0 +1,140 @@
+name: Sync with official Telegram
+
+# Следит за официальным репозиторием Telegram. Когда там выходит новая версия:
+# 1) подтягивает её в твой репозиторий,
+# 2) проверяет, что все патчи PikmiGram накладываются на новый код,
+# 3) запускает сборку, после которой апдейтер в приложении предложит обновиться.
+
+on:
+  push:
+    paths:
+      - .github/workflows/sync-upstream.yml
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+env:
+  UPSTREAM_REPO: TelegramMessenger/Telegram-Android
+  UPSTREAM_BRANCH: master
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch official Telegram
+        id: up
+        run: |
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch upstream "$UPSTREAM_BRANCH" --no-tags
+          UP=$(git rev-parse "upstream/$UPSTREAM_BRANCH")
+          echo "sha=${UP:0:7}" >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor "$UP" HEAD; then
+            echo "Новых изменений в официальном Telegram нет"
+            echo "uptodate=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Есть новая версия официального Telegram: ${UP:0:7}"
+            echo "uptodate=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge official changes
+        if: steps.up.outputs.uptodate == 'false'
+        run: |
+          set -e
+          git config user.name "pikmigram-bot"
+          git config user.email "pikmigram-bot@users.noreply.github.com"
+          if git merge --no-edit "upstream/$UPSTREAM_BRANCH"; then
+            exit 0
+          fi
+
+          CHAT="TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+          CONFLICTS=$(git diff --name-only --diff-filter=U | sort)
+          echo "Unmerged files:"
+          echo "$CONFLICTS"
+          if [ "$CONFLICTS" = "$CHAT" ]; then
+            echo "Разрешаю конфликт ChatActivity.java в пользу upstream; локальные функции PikmiGram будут проверены патчами."
+            git checkout --theirs -- "$CHAT"
+            git add "$CHAT"
+          elif [ "$(echo "$CONFLICTS" | grep -xc 'build.gradle')" -eq 1 ] && [ "$(echo "$CONFLICTS" | grep -xc 'gradle.properties')" -eq 1 ] && [ "$(echo "$CONFLICTS" | wc -l)" -eq 2 ]; then
+            echo "Совмещаю Gradle-конфликты: базовые версии и свойства беру из официального upstream."
+            git checkout --theirs -- build.gradle gradle.properties
+            cat >> build.gradle <<'GRADLE'
+          
+          // PikmiGram compatibility: retain the standalone fallback used by legacy
+          // library modules and infer namespaces for Android library modules without one.
+          subprojects {
+              plugins.withId('com.android.library') {
+                  android {
+                      buildTypes {
+                          standalone {
+                              initWith release
+                              matchingFallbacks = ['release']
+                          }
+                      }
+                  }
+              }
+          
+              if (project.projectDir.absolutePath.contains('/TMessagesProj_Modules/media/')) {
+                  project.plugins.withId('com.android.library') {
+                      project.android {
+                          if (namespace == null) {
+                              def manifestFile = file("${project.projectDir}/src/main/AndroidManifest.xml")
+                              if (manifestFile.exists()) {
+                                  def manifestText = manifestFile.getText('UTF-8')
+                                  def matcher = manifestText =~ /(?s)<manifest[^>]*\\bpackage\\s*=\\s*[\"']([^\"']+)[\"']/
+                                  if (matcher.find()) {
+                                      namespace matcher.group(1)
+                                  }
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+          GRADLE
+                      git add build.gradle gradle.properties
+          else
+            echo "Конфликты затронули неожиданные файлы; автоматическое разрешение запрещено:"
+            echo "$CONFLICTS"
+            git merge --abort
+            exit 1
+          fi
+          git -c core.editor=true commit --no-edit
+
+      - name: Check that PikmiGram patches still apply
+        if: steps.up.outputs.uptodate == 'false'
+        run: |
+          pip install pillow
+          for s in shadowban_base shadowban_list shadowban_extra pikmigram_brand pikmi_fonts pikmi_crash pikmi_screens pikmi_accounts pikmi_updater pikmi_equalizer pikmi_equalizer_hook pikmi_menu pikmi_pages pikmi_cleanup_menu pikmi_savemedia pikmi_noforwards pikmi_noforwards_channel pikmi_settings pikmi_tagall; do
+            echo "=== $s"
+            python3 ".github/scripts/$s.py" || { echo "Патч $s не применился к новой версии"; exit 1; }
+          done
+          # откатываем результат проверки: патчи применяются заново при сборке
+          git reset --hard HEAD
+          git clean -fd
+
+      - name: Push and start the build
+        if: steps.up.outputs.uptodate == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push origin "HEAD:${{ github.ref_name }}"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/build-apk.yml/dispatches" -f ref="${{ github.ref_name }}"
+
+      - name: Report problem
+        if: failure() && steps.up.outputs.uptodate == 'false'
+        run: |
+          {
+            echo "## Sync with official Telegram failed"
+            echo
+            echo "The sync workflow failed after the merge or patch validation stage."
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } >> "$GITHUB_STEP_SUMMARY"

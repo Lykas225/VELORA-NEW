@@ -1,0 +1,277 @@
+name: Build APK
+
+on:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+    inputs:
+      skip:
+        description: 'Отключить функции для поиска причины вылета (через запятую): accounts (всё про аккаунты), accjava, accnative, updater, appwide, title, locale, screens, silentshot, chatsmenu, cleanupmenu, savemedia, forwardasown, timeseconds, ai, ghost, noforwards, noforwardschan, equalizer, pages'
+        required: false
+        default: ''
+      account_limit:
+        description: 'Максимум аккаунтов. Пусто = столько, сколько штатно поддерживает код (безопасно). Число больше этого экспериментально (до 32)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      PG_SKIP: ${{ github.event.inputs.skip }}
+      PG_ACCOUNT_LIMIT: ${{ github.event.inputs.account_limit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 50
+
+      - name: Restore base shadow ban integration
+        run: python3 .github/scripts/shadowban_base.py
+
+      - name: Add shadow ban list menu
+        run: python3 .github/scripts/shadowban_list.py
+
+      - name: Shadow ban - hide from typing, seen, replies, reactions
+        run: python3 .github/scripts/shadowban_extra.py
+
+      - name: Remove per-message forward/copy restriction
+        if: ${{ !contains(github.event.inputs.skip, 'noforwards') }}
+        run: python3 .github/scripts/pikmi_noforwards.py
+
+      - name: Remove chat/channel-wide forward/copy restriction
+        if: ${{ !contains(github.event.inputs.skip, 'noforwardschan') }}
+        run: python3 .github/scripts/pikmi_noforwards_channel.py
+
+      - name: PikmiGram branding (name and icon)
+        run: |
+          pip install pillow
+          python3 .github/scripts/pikmigram_brand.py
+
+      - name: Download fonts (OFL, Google Fonts)
+        run: |
+          D=TMessagesProj/src/main/assets/fonts
+          mkdir -p "$D"
+          B=https://raw.githubusercontent.com/google/fonts/main/ofl
+          get() {
+            if curl -fsSL --retry 2 -o "$D/pg_$1.ttf" "$B/$2" && [ "$(stat -c%s "$D/pg_$1.ttf")" -gt 20000 ]; then
+              echo "ok   $1"
+            else
+              echo "skip $1"; rm -f "$D/pg_$1.ttf"
+            fi
+          }
+          get pacifico pacifico/Pacifico-Regular.ttf
+          get marckscript marckscript/MarckScript-Regular.ttf
+          get caveat "caveat/Caveat%5Bwght%5D.ttf"
+          get lobster lobster/Lobster-Regular.ttf
+          get amaticsc amaticsc/AmaticSC-Regular.ttf
+          get neucha neucha/Neucha-Regular.ttf
+          get nunito "nunito/Nunito%5Bwght%5D.ttf"
+          get comfortaa "comfortaa/Comfortaa%5Bwght%5D.ttf"
+          get philosopher philosopher/Philosopher-Regular.ttf
+          get marmelad marmelad/Marmelad-Regular.ttf
+          get badscript badscript/BadScript-Regular.ttf
+          get pangolin pangolin/Pangolin-Regular.ttf
+          get kurale kurale/Kurale-Regular.ttf
+          get ruslandisplay ruslandisplay/RuslanDisplay.ttf
+          get underdog underdog/Underdog-Regular.ttf
+          get inter "inter/Inter%5Bopsz,wght%5D.ttf"
+          COUNT=$(ls "$D"/pg_*.ttf 2>/dev/null | wc -l)
+          echo "Скачано шрифтов: $COUNT"
+          test "$COUNT" -ge 3 || { echo "Слишком мало шрифтов скачалось"; exit 1; }
+
+      - name: PikmiGram fonts menu
+        run: python3 .github/scripts/pikmi_fonts.py
+
+      - name: Crash log (saves Java crash trace to Downloads)
+        run: python3 .github/scripts/pikmi_crash.py
+
+      - name: Allow screenshots everywhere
+        if: ${{ !contains(github.event.inputs.skip, 'screens') }}
+        run: python3 .github/scripts/pikmi_screens.py
+
+      - name: Remove account limit
+        if: ${{ !contains(github.event.inputs.skip, 'accounts') }}
+        run: python3 .github/scripts/pikmi_accounts.py
+
+      - name: Built-in updater (GitHub Releases)
+        if: ${{ !contains(github.event.inputs.skip, 'updater') }}
+        run: python3 .github/scripts/pikmi_updater.py
+
+      - name: Equalizer (audio effects and settings window)
+        if: ${{ !contains(github.event.inputs.skip, 'equalizer') }}
+        run: python3 .github/scripts/pikmi_equalizer.py
+
+      - name: Equalizer hook (connect to music player)
+        if: ${{ !contains(github.event.inputs.skip, 'equalizer') }}
+        run: python3 .github/scripts/pikmi_equalizer_hook.py
+
+      - name: PikmiGram chats menu (fonts, shadow ban list, updates)
+        if: ${{ !contains(github.event.inputs.skip, 'chatsmenu') }}
+        run: python3 .github/scripts/pikmi_menu.py
+
+      - name: PikmiGram full-screen pages (replace dialogs)
+        if: ${{ !contains(github.event.inputs.skip, 'pages') }}
+        run: python3 .github/scripts/pikmi_pages.py
+
+      - name: Remove duplicate per-message menu items
+        if: ${{ !contains(github.event.inputs.skip, 'cleanupmenu') }}
+        run: python3 .github/scripts/pikmi_cleanup_menu.py
+
+      - name: Save one-time photos and videos
+        if: ${{ !contains(github.event.inputs.skip, 'savemedia') }}
+        run: python3 .github/scripts/pikmi_savemedia.py
+
+      - name: Forward voice/round as own with recording simulation
+        if: ${{ !contains(github.event.inputs.skip, 'forwardasown') }}
+        run: python3 .github/scripts/pikmi_forward_as_own.py
+
+      - name: Show seconds in all timestamps (HH:mm:ss)
+        if: ${{ !contains(github.event.inputs.skip, 'timeseconds') }}
+        run: python3 .github/scripts/pikmi_time_seconds.py
+
+      - name: Pikmi AI (Groq rewrite + settings per account)
+        if: ${{ !contains(github.event.inputs.skip, 'ai') }}
+        run: python3 .github/scripts/pikmi_ai.py
+
+      - name: Pikmi Ghost offline mode (hide online, no group read, push fix)
+        if: ${{ !contains(github.event.inputs.skip, 'ghost') }}
+        run: python3 .github/scripts/pikmi_ghost.py
+
+      - name: Pikmi Mafia module
+        if: ${{ !contains(github.event.inputs.skip, 'mafia') }}
+        run: python3 .github/scripts/pikmi_mafia.py
+
+      - name: Pikmi settings (instant notifications, fullscreen)
+        run: python3 .github/scripts/pikmi_settings.py
+
+      - name: Pikmi tagger (Java part)
+        run: python3 .github/scripts/pikmi_tagall.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install NDK and CMake
+        run: |
+          SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $SDKM --licenses > /dev/null || true
+          $SDKM "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Pikmi tagger (Rust library)
+        run: bash .github/scripts/tagall_rust/build.sh
+
+      - name: Set own api_id / api_hash
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          test -n "$TG_API_ID" && test -n "$TG_API_HASH" || { echo "Add TG_API_ID and TG_API_HASH secrets (my.telegram.org)"; exit 1; }
+          F=TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+          sed -i "s/public static int APP_ID = .*;/public static int APP_ID = ${TG_API_ID};/" $F
+          sed -i "s/public static String APP_HASH = .*;/public static String APP_HASH = \"${TG_API_HASH}\";/" $F
+
+      - name: Change package name
+        run: sed -i 's/^APP_PACKAGE=.*/APP_PACKAGE=org.shadowgram.messenger/' gradle.properties
+
+      - name: Fix google-services.json package names
+        run: |
+          find . -name google-services.json -not -path "*/build/*" | while read -r f; do
+            echo "Patching $f"
+            python3 - "$f" << 'PY'
+          import json, sys, copy
+          p = sys.argv[1]
+          d = json.load(open(p, encoding="utf-8"))
+          base = d["client"][0]
+          clients = []
+          for pkg in ["org.shadowgram.messenger.web", "org.shadowgram.messenger", "org.telegram.messenger", "org.telegram.messenger.web"]:
+              c = copy.deepcopy(base)
+              c["client_info"]["android_client_info"]["package_name"] = pkg
+              clients.append(c)
+          d["client"] = clients
+          json.dump(d, open(p, "w", encoding="utf-8"), indent=2)
+          PY
+          done
+
+      - name: Speed up build (arm64 only, no debug symbols)
+        run: |
+          find . -name build.gradle -not -path "*/build/*" -exec sed -i -E 's/abiFilters .*/abiFilters "arm64-v8a"/' {} +
+          sed -i "s/ndk.debugSymbolLevel = 'FULL'/ndk.debugSymbolLevel = 'NONE'/" TMessagesProj_App/build.gradle
+          grep -rn "abiFilters" --include=build.gradle . | grep -v "/build/" || true
+          cat > "$GITHUB_WORKSPACE/abi.init.gradle" << 'EOF'
+          allprojects {
+            plugins.withId('com.android.library') {
+              project.android.defaultConfig.ndk.abiFilters.add('arm64-v8a')
+            }
+            afterEvaluate { p ->
+              if (p.path == ':TMessagesProj') {
+                p.dependencies.add('implementation', 'org.lsposed.hiddenapibypass:hiddenapibypass:6.1')
+              }
+            }
+          }
+          EOF
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :TMessagesProj_App:assembleAfatRelease --no-daemon --parallel --build-cache -I "$GITHUB_WORKSPACE/abi.init.gradle" -Dorg.gradle.jvmargs="-Xmx4g"
+
+      - name: Verify APK (signature and integrity)
+        if: always()
+        run: |
+          set +e
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          find "$GITHUB_WORKSPACE" -name "*.apk" -not -path "*/tlottie/*" | while read -r f; do
+            echo "== $f"
+            ls -l "$f"
+            unzip -tq "$f" | tail -1
+            "$APKSIGNER" verify --verbose --print-certs "$f" 2>&1 | head -15
+          done
+          exit 0
+
+      - name: List built files
+        if: always()
+        run: |
+          echo "== APK/AAB files =="
+          find "$GITHUB_WORKSPACE" \( -name "*.apk" -o -name "*.aab" \) -not -path "*/tlottie/*" | head -30
+          echo "== outputs dirs =="
+          find "$GITHUB_WORKSPACE" -type d -path "*/build/outputs/*" | head -30
+
+      - name: Prepare release APK
+        run: |
+          APK=$(find . -path "*/outputs/apk/afat/release/*.apk" | head -1)
+          [ -z "$APK" ] && APK=$(find . -path "*/intermediates/apk/afat/release/*.apk" | head -1)
+          test -n "$APK" || { echo "APK не найден"; exit 1; }
+          echo "Беру $APK"
+          mkdir -p dist
+          cp "$APK" dist/PikmiGram.apk
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: dist/PikmiGram.apk
+          if-no-files-found: error
+
+      - name: Release notes
+        run: |
+          VER=$(grep -E '^APP_VERSION_NAME' gradle.properties | cut -d= -f2)
+          {
+            echo "Telegram $VER"
+            git log -n 1 --no-merges --pretty=format:'%s'
+          } > release-notes.txt
+          cat release-notes.txt
+
+      - name: Publish GitHub Release (for the in-app updater)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: PikmiGram build ${{ github.run_number }}
+          body_path: release-notes.txt
+          files: dist/PikmiGram.apk
