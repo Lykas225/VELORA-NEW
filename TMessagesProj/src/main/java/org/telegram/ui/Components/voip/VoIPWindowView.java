@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
+import org.telegram.messenger.FileLog;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.Components.CubicBezierInterpolator;
@@ -26,6 +27,7 @@ public class VoIPWindowView extends FrameLayout {
 
     Activity activity;
     protected boolean lockOnScreen;
+    private boolean portraitLocked = true;
 
     private AnimationNotificationsLocker notificationsLocker = new AnimationNotificationsLocker();
 
@@ -40,6 +42,39 @@ public class VoIPWindowView extends FrameLayout {
         OrientationHelper.cameraRotationDisabled = true;
         if (!enterAnimation) {
             runEnterTransition = true;
+        }
+    }
+
+    /**
+     * Audio calls are held to the ear and stay portrait; a call with video or a screencast has to
+     * follow the device, otherwise a landscape screen share is rendered into a portrait window and
+     * shrinks to a strip that no amount of tilting can enlarge.
+     * <p>
+     * Both requests have to be relaxed: the activity's own orientation, and the screen orientation
+     * of this window (see {@link #createWindowLayoutParams()}), which is what the display obeys
+     * while the call window is attached.
+     */
+    public void setPortraitLocked(boolean locked) {
+        if (portraitLocked == locked) {
+            return;
+        }
+        portraitLocked = locked;
+        if (locked) {
+            AndroidUtilities.lockOrientation(activity, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        } else {
+            AndroidUtilities.unlockOrientation(activity);
+        }
+        if (getParent() != null) {
+            WindowManager wm = (WindowManager) activity.getSystemService(Context.WINDOW_SERVICE);
+            WindowManager.LayoutParams params = (WindowManager.LayoutParams) getLayoutParams();
+            if (wm != null && params != null) {
+                params.screenOrientation = locked ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+                try {
+                    wm.updateViewLayout(this, params);
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+            }
         }
     }
 
@@ -135,6 +170,11 @@ public class VoIPWindowView extends FrameLayout {
                 } catch (Exception ignore) {
 
                 }
+                // The window is gone, so nothing else will release the portrait request taken in
+                // the constructor: without this the activity stays locked to portrait until the
+                // process is killed, which is what a call that ends leaves behind.
+                AndroidUtilities.unlockOrientation(activity);
+                OrientationHelper.cameraRotationDisabled = false;
             } else {
                 int account = UserConfig.selectedAccount;
                 notificationsLocker.lock();
@@ -179,7 +219,7 @@ public class VoIPWindowView extends FrameLayout {
         windowLayoutParams.width = WindowManager.LayoutParams.MATCH_PARENT;
         windowLayoutParams.gravity = Gravity.TOP | Gravity.LEFT;
         windowLayoutParams.type = WindowManager.LayoutParams.LAST_APPLICATION_WINDOW;
-        windowLayoutParams.screenOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+        windowLayoutParams.screenOrientation = portraitLocked ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 
         AndroidUtilities.applyEdgeToEdgeLayoutParams(windowLayoutParams);
         windowLayoutParams.flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
@@ -208,13 +248,12 @@ public class VoIPWindowView extends FrameLayout {
     }
 
     public void finishImmediate() {
+        AndroidUtilities.unlockOrientation(activity);
+        OrientationHelper.cameraRotationDisabled = false;
         if (getParent() != null) {
-            AndroidUtilities.unlockOrientation(activity);
             WindowManager wm = (WindowManager) activity.getSystemService(Context.WINDOW_SERVICE);
             setVisibility(View.GONE);
             wm.removeView(VoIPWindowView.this);
-
-            OrientationHelper.cameraRotationDisabled = false;
         }
     }
 }

@@ -2039,6 +2039,7 @@ public class VoIPFragment implements
         statusLayoutOffset = callingUserPhotoViewMini.getTag() == null ? 0 : AndroidUtilities.dp(135) + AndroidUtilities.dp(12);
         showAcceptDeclineView(showAcceptDeclineView, animated);
         windowView.setLockOnScreen(lockOnScreen || deviceIsLocked);
+        windowView.setPortraitLocked(!(currentUserIsVideo || callingUserIsVideo || (service != null && service.isScreencast())));
         canHideUI = (currentState == VoIPService.STATE_ESTABLISHED) && (currentUserIsVideo || callingUserIsVideo);
         if (!canHideUI && !uiVisible) {
             showUi(true);
