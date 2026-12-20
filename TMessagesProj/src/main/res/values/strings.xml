@@ -4331,6 +4331,10 @@
     <string name="VoipAudioRoutingPhone">Phone</string>
     <string name="VoipAudioRoutingBluetooth">Bluetooth</string>
     <string name="VoipOutputDevices">Output Devices</string>
+    <string name="VoipMicUsePhone">Use phone microphone</string>
+    <string name="VoipMicUseHeadset">Use headset microphone</string>
+    <string name="VoipMicSwitchedToPhone">Phone microphone is on</string>
+    <string name="VoipMicSwitchedToHeadset">Headset microphone is on</string>
     <string name="ReturnToCall">RETURN TO CALL</string>
     <string name="CallNotAvailable">Sorry, **%1$s** doesn\'t accept calls.</string>
     <string name="CallEmojiKeyTooltip">If emoji on %1$s\'s screen are the same, this call is 100%% secure.</string>

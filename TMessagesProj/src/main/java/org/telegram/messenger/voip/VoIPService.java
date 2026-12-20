@@ -4067,18 +4067,30 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 
 	public void toggleSpeakerphoneOrShowRouteSheet(Context context, boolean fromOverlayWindow, Integer selectedPos) {
 		if (isBluetoothHeadsetConnected() && hasEarpiece()) {
+			final boolean micItem = CallAudioDevice.isBuiltInMicSupported();
+			final CharSequence[] sheetItems = new CharSequence[micItem ? 4 : 3];
+			final int[] sheetIcons = new int[sheetItems.length];
+			sheetItems[0] = LocaleController.getString(R.string.VoipAudioRoutingSpeaker);
+			sheetIcons[0] = R.drawable.msg_call_speaker;
+			sheetItems[1] = isHeadsetPlugged ? LocaleController.getString(R.string.VoipAudioRoutingHeadset) : LocaleController.getString(R.string.VoipAudioRoutingEarpiece);
+			sheetIcons[1] = isHeadsetPlugged ? R.drawable.calls_menu_headset : R.drawable.msg_call_earpiece;
+			sheetItems[2] = currentBluetoothDeviceName != null ? currentBluetoothDeviceName : LocaleController.getString(R.string.VoipAudioRoutingBluetooth);
+			sheetIcons[2] = R.drawable.msg_call_bluetooth;
+			if (micItem) {
+				// the microphone is chosen apart from the output: the headset can play while the phone records
+				sheetItems[3] = LocaleController.getString(SharedConfig.callBuiltInMic ? R.string.VoipMicUseHeadset : R.string.VoipMicUsePhone);
+				sheetIcons[3] = SharedConfig.callBuiltInMic ? R.drawable.msg_call_bluetooth : R.drawable.msg_call_earpiece;
+			}
 			BottomSheet.Builder builder = new BottomSheet.Builder(context)
 					.setTitle(LocaleController.getString(R.string.VoipOutputDevices), true)
 					.selectedPos(selectedPos)
 					.setCellType(selectedPos != null ? BottomSheet.Builder.CELL_TYPE_CALL : 0)
-					.setItems(new CharSequence[]{
-									LocaleController.getString(R.string.VoipAudioRoutingSpeaker),
-									isHeadsetPlugged ? LocaleController.getString(R.string.VoipAudioRoutingHeadset) : LocaleController.getString(R.string.VoipAudioRoutingEarpiece),
-									currentBluetoothDeviceName != null ? currentBluetoothDeviceName : LocaleController.getString(R.string.VoipAudioRoutingBluetooth)},
-							new int[]{R.drawable.msg_call_speaker,
-									isHeadsetPlugged ? R.drawable.calls_menu_headset : R.drawable.msg_call_earpiece,
-									R.drawable.msg_call_bluetooth}, (dialog, which) -> {
+					.setItems(sheetItems, sheetIcons, (dialog, which) -> {
 								if (getSharedInstance() == null) {
+									return;
+								}
+								if (which == 3) {
+									CallAudioDevice.setBuiltInMic(!SharedConfig.callBuiltInMic);
 									return;
 								}
 								setAudioOutput(which);

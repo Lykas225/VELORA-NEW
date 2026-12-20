@@ -4,6 +4,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.os.Build;
 import android.text.TextUtils;
 
 import androidx.annotation.Keep;
@@ -61,7 +64,10 @@ public final class CallAudioDevice {
     public static int getMode(int account) {
         final String name = getModeName(account);
         final int mode;
-        if (NAME_OPENSLES.equals(name)) {
+        if (SharedConfig.callBuiltInMic && isBuiltInMicSupported()) {
+            // only the Java module can be pointed at a given input device
+            mode = MODE_JAVA;
+        } else if (NAME_OPENSLES.equals(name)) {
             mode = MODE_OPENSLES;
         } else if (NAME_AUTO.equals(name)) {
             mode = hasLowLatencyAudio() ? MODE_OPENSLES : MODE_JAVA;
@@ -141,6 +147,45 @@ public final class CallAudioDevice {
         playoutUsage = usage;
     }
 
+    /** Choosing the input device needs {@link AudioDeviceInfo}, API 23. */
+    public static boolean isBuiltInMicSupported() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M;
+    }
+
+    /**
+     * Records the call from the phone's built-in microphone even when a headset is connected, or lets the system
+     * pick the input again. The Java module of the current call takes it now, a new call at creation.
+     */
+    public static void setBuiltInMic(boolean builtIn) {
+        SharedConfig.callBuiltInMic = builtIn;
+        SharedConfig.saveConfig();
+        applyInputDevice(javaModule);
+    }
+
+    private static void applyInputDevice(JavaAudioDeviceModule module) {
+        if (module == null || !isBuiltInMicSupported()) {
+            return;
+        }
+        try {
+            module.setPreferredInputDevice(SharedConfig.callBuiltInMic ? findBuiltInMic() : null);
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static AudioDeviceInfo findBuiltInMic() {
+        if (!isBuiltInMicSupported()) {
+            return null;
+        }
+        final AudioManager audioManager = (AudioManager) ApplicationLoader.applicationContext.getSystemService(Context.AUDIO_SERVICE);
+        for (AudioDeviceInfo device : audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+            if (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC) {
+                return device;
+            }
+        }
+        return null;
+    }
+
     /** The own microphone as recorded, or null to stop. */
     public static void setOnRecordedSamples(SamplesCallback callback) {
         samplesCallback = callback;
@@ -209,6 +254,7 @@ public final class CallAudioDevice {
                 })
                 .createAudioDeviceModule();
             module.setSpeakerMute(speakerMuted);
+            applyInputDevice(module);
             final long pointer = module.getNative(webrtcEnvRef);
             if (pointer == 0) {
                 module.release();
