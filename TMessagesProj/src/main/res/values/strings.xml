@@ -4986,10 +4986,12 @@
     <string name="MessagePlayed_one">Played</string>
     <string name="MessagePlayed_other">%1$d Played</string>
     <!--accessibility descriptions-->
-    <string name="AccDescrDownloadProgress">Downloading, %1$d%%</string>
-    <string name="AccDescrUploadProgress">Uploading, %1$d%%</string>
-    <string name="AccDescrDownloadComplete">Download complete</string>
-    <string name="AccDescrUploadComplete">Upload complete</string>
+    <string name="AccDescrTransferDownloadMilestone">%1$s, downloading, %2$d%%</string>
+    <string name="AccDescrTransferUploadMilestone">%1$s, sending, %2$d%%</string>
+    <string name="AccDescrTransferDownloadDone">%1$s downloaded</string>
+    <string name="AccDescrTransferUploadDone">%1$s sent</string>
+    <string name="AccDescrTransferDownloadFailed">%1$s, download failed</string>
+    <string name="AccDescrTransferUploadFailed">%1$s, sending failed</string>
     <string name="AccDescrGroup">Group</string>
     <string name="AccDescrChannel">Channel</string>
     <string name="AccDescrTopic">Topic</string>
