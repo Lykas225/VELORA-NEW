@@ -15,10 +15,27 @@ permissions:
 jobs:
   codeql:
     name: CodeQL Java/Kotlin analysis
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     steps:
-      - name: Checkout
+      - name: Checkout repository and required submodules
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android build dependencies
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          yes | sdkmanager --licenses
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v4
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
         with:
@@ -29,12 +46,12 @@ jobs:
 
   filesystem:
     name: Dependency and filesystem vulnerability scan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Scan repository with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.33.0
         with:
           scan-type: fs
           scan-ref: .
