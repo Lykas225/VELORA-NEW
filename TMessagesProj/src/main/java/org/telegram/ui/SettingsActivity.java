@@ -824,6 +824,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 localPremiumPreview ? "ON" : "OFF"
         ));
 
+        SharedPreferences starsPreviewPrefs = ApplicationLoader.applicationContext
+                .getSharedPreferences("stars_preview", Context.MODE_PRIVATE);
+        long localStarsBalance = starsPreviewPrefs.getLong("account_" + currentAccount, 0L);
+        items.add(SettingCell.Factory.of(
+                98, 0xFFFFC34D, 0xFFFF8A00, R.drawable.settings_stars,
+                "Stars Wallet (Preview)",
+                "Local test balance — not valid for Telegram purchases",
+                String.format(Locale.US, "%,d ⭐", localStarsBalance)
+        ));
+
         if (getMessagesController().starsPurchaseAvailable()) {
             StarsController c = StarsController.getInstance(currentAccount);
             long balance = c.getBalance().amount;
@@ -945,6 +955,53 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new LanguageSelectActivity());
                 break;
 
+            case 98: {
+                SharedPreferences starsPrefs = ApplicationLoader.applicationContext
+                        .getSharedPreferences("stars_preview", Context.MODE_PRIVATE);
+                String key = "account_" + currentAccount;
+                long balance = starsPrefs.getLong(key, 0L);
+                EditText amountInput = new EditText(getParentActivity());
+                amountInput.setSingleLine(true);
+                amountInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                amountInput.setHint("Amount of test Stars");
+                amountInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+                amountInput.setPadding(dp(16), dp(12), dp(16), dp(12));
+                AlertDialog.Builder starsDialog = new AlertDialog.Builder(getParentActivity());
+                starsDialog.setTitle("Stars Wallet (Preview)");
+                starsDialog.setMessage("Local test balance: " + String.format(Locale.US, "%,d ⭐", balance)
+                        + "\nThese test Stars are stored only on this device/account and cannot pay for Telegram services.");
+                starsDialog.setView(amountInput);
+                starsDialog.setPositiveButton("Add", (dialog, which) -> {
+                    try {
+                        long amount = Long.parseLong(amountInput.getText().toString().trim());
+                        long current = starsPrefs.getLong(key, 0L);
+                        if (amount <= 0 || amount > Long.MAX_VALUE - current) {
+                            throw new NumberFormatException();
+                        }
+                        starsPrefs.edit().putLong(key, current + amount).apply();
+                        listView.adapter.update(true);
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(getParentActivity(), "Enter a valid positive amount", Toast.LENGTH_SHORT).show();
+                    }
+                });
+                starsDialog.setNegativeButton("Spend", (dialog, which) -> {
+                    try {
+                        long amount = Long.parseLong(amountInput.getText().toString().trim());
+                        long current = starsPrefs.getLong(key, 0L);
+                        if (amount <= 0 || amount > current) {
+                            Toast.makeText(getParentActivity(), "Invalid amount or insufficient test Stars", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        starsPrefs.edit().putLong(key, current - amount).apply();
+                        listView.adapter.update(true);
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(getParentActivity(), "Enter a valid positive amount", Toast.LENGTH_SHORT).show();
+                    }
+                });
+                starsDialog.setNeutralButton("Close", null);
+                showDialog(starsDialog.create());
+                break;
+            }
             case 99: {
                 SharedPreferences previewPrefs = ApplicationLoader.applicationContext
                         .getSharedPreferences("premium_preview", Context.MODE_PRIVATE);
