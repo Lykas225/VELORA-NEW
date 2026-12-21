@@ -1310,8 +1310,8 @@ public class DownloadController extends BaseController implements NotificationCe
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.fileLoadFailed || id == NotificationCenter.httpFileDidFailedLoad) {
             String fileName = (String) args[0];
-            accessibilityProgressAnnouncer.onFinished(fileName, false, false);
             Integer canceled = (Integer) args[1];
+            accessibilityProgressAnnouncer.onFinished(fileName, false, false, canceled != null && canceled == 1);
             listenerInProgress = true;
             ArrayList<WeakReference<FileDownloadProgressListener>> arrayList = loadingFileObservers.get(fileName);
             if (arrayList != null) {
@@ -1334,7 +1334,7 @@ public class DownloadController extends BaseController implements NotificationCe
         } else if (id == NotificationCenter.fileLoaded || id == NotificationCenter.httpFileDidLoad) {
             listenerInProgress = true;
             String fileName = (String) args[0];
-            accessibilityProgressAnnouncer.onFinished(fileName, false, true);
+            accessibilityProgressAnnouncer.onFinished(fileName, false, true, false);
             ArrayList<MessageObject> messageObjects = loadingFileMessagesObservers.get(fileName);
             if (messageObjects != null) {
                 for (int a = 0, size = messageObjects.size(); a < size; a++) {
@@ -1370,12 +1370,13 @@ public class DownloadController extends BaseController implements NotificationCe
                         reference.get().onProgressDownload(fileName, loadedSize, totalSize);
                     }
                 }
-                accessibilityProgressAnnouncer.onProgress(fileName, loadedSize, totalSize, false);
+                ArrayList<MessageObject> messageObjects = loadingFileMessagesObservers.get(fileName);
+                accessibilityProgressAnnouncer.onProgress(fileName, loadedSize, totalSize, false, messageObjects != null && !messageObjects.isEmpty() ? messageObjects.get(0) : null);
             }
             listenerInProgress = false;
             processLaterArrays();
         } else if (id == NotificationCenter.fileUploaded || id == NotificationCenter.fileUploadFailed) {
-            accessibilityProgressAnnouncer.onFinished((String) args[0], true, id == NotificationCenter.fileUploaded);
+            accessibilityProgressAnnouncer.onFinished((String) args[0], true, id == NotificationCenter.fileUploaded, false);
         } else if (id == NotificationCenter.fileUploadProgressChanged) {
             listenerInProgress = true;
             String fileName = (String) args[0];
@@ -1390,13 +1391,17 @@ public class DownloadController extends BaseController implements NotificationCe
                         reference.get().onProgressUpload(fileName, loadedSize, totalSize, enc);
                     }
                 }
-                accessibilityProgressAnnouncer.onProgress(fileName, loadedSize, totalSize, true);
             }
             listenerInProgress = false;
             processLaterArrays();
             try {
                 ArrayList<SendMessagesHelper.DelayedMessage> delayedMessages = getSendMessagesHelper().getDelayedMessages(fileName);
                 if (delayedMessages != null) {
+                    if (!delayedMessages.isEmpty()) {
+                        SendMessagesHelper.DelayedMessage first = delayedMessages.get(0);
+                        Object sending = first.type == 4 && first.extraHashMap != null ? first.extraHashMap.get(fileName + "_i") : first.obj;
+                        accessibilityProgressAnnouncer.onProgress(fileName, (Long) args[1], (Long) args[2], true, sending instanceof MessageObject ? (MessageObject) sending : null);
+                    }
                     for (int a = 0; a < delayedMessages.size(); a++) {
                         SendMessagesHelper.DelayedMessage delayedMessage = delayedMessages.get(a);
                         if (delayedMessage.encryptedChat == null) {
