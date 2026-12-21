@@ -291,7 +291,11 @@ public class ProfileNotificationsActivity extends BaseFragment implements Notifi
                 if (id == -1) {
                     if (!addingException && notificationsEnabled) {
                         SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
+                        boolean topicChanged = topicId != 0 && preferences.getInt("notify2_" + key, -1) != 0;
                         preferences.edit().putInt("notify2_" + key, 0).apply();
+                        if (topicChanged) {
+                            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.notificationsSettingsUpdated);
+                        }
                     }
                 } else if (id == done_button) {
                     SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
