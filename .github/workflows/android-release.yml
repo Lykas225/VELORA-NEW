@@ -3,6 +3,8 @@ name: Build Android APK and publish GitHub Release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - master
     tags:
       - "v*"
 
