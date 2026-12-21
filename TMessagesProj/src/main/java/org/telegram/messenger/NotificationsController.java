@@ -118,6 +118,8 @@ public class NotificationsController extends BaseController implements Notificat
     private final LongSparseArray<Integer> wearNotificationsIds = new LongSparseArray<>();
     private final LongSparseArray<Integer> lastWearNotifiedMessageId = new LongSparseArray<>();
     private final LongSparseArray<Integer> pushDialogsOverrideMention = new LongSparseArray<>();
+    private final LongSparseArray<ForumBadge> forumBadges = new LongSparseArray<>();
+    private ArrayList<String> forumBadgeOverrides;
     private final HashSet<String> pendingVoiceLoads = new HashSet<>();
     public final ArrayList<MessageObject> popupMessages = new ArrayList<>();
     public ArrayList<MessageObject> popupReplyMessages = new ArrayList<>();
@@ -254,6 +256,8 @@ public class NotificationsController extends BaseController implements Notificat
 
         AndroidUtilities.runOnUIThread(() -> {
             getNotificationCenter().addObserver(this, NotificationCenter.fileLoaded);
+            getNotificationCenter().addObserver(this, NotificationCenter.topicsDidLoaded);
+            getNotificationCenter().addObserver(this, NotificationCenter.notificationsSettingsUpdated);
         });
     }
 
@@ -448,6 +452,8 @@ public class NotificationsController extends BaseController implements Notificat
             pushMessages.clear();
             pushMessagesDict.clear();
             fcmRandomMessagesDict.clear();
+            forumBadges.clear();
+            forumBadgeOverrides = null;
             pushDialogs.clear();
             wearNotificationsIds.clear();
             lastWearNotifiedMessageId.clear();
@@ -535,7 +541,8 @@ public class NotificationsController extends BaseController implements Notificat
         processReadMessages(null, did, 0, Integer.MAX_VALUE, false);
         LongSparseIntArray dialogsToUpdate = new LongSparseIntArray();
         dialogsToUpdate.put(did, 0);
-        processDialogsUpdateRead(dialogsToUpdate);
+        // Muting a dialog also removes its notifications without marking it read.
+        processDialogsUpdateRead(dialogsToUpdate, false);
     }
 
     public boolean hasMessagesToReply() {
@@ -1443,6 +1450,18 @@ public class NotificationsController extends BaseController implements Notificat
             }
         }
         pushMessages.add(0, messageObject);
+        long did = messageObject.getDialogId();
+        if (did < 0 && getMessagesController().isForum(did)) {
+            // A push can precede the topic update. Dismissing it isn't a read.
+            LongSparseIntArray pending = getForumBadge(did).pending;
+            long topicId = messageObject.getTopicId();
+            int previous = pending.get(topicId, -1);
+            if (previous != 0) {
+                // A topic read position cannot confirm a reaction or a push without a message id.
+                int mid = messageObject.getId();
+                pending.put(topicId, mid <= 0 || messageObject.isReactionPush || messageObject.isStoryReactionPush ? 0 : Math.max(previous, mid));
+            }
+        }
     }
 
     public int getTotalUnreadCount() {
@@ -1450,6 +1469,16 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     public void processDialogsUpdateRead(LongSparseIntArray dialogsToUpdate) {
+        processDialogsUpdateRead(dialogsToUpdate, true);
+    }
+
+    private void processDialogsUpdateRead(LongSparseIntArray dialogsToUpdate, boolean markRead) {
+        for (int i = 0; i < dialogsToUpdate.size(); i++) {
+            long did = dialogsToUpdate.keyAt(i);
+            if (did < 0 && dialogsToUpdate.valueAt(i) > 0 && getMessagesController().isForum(did)) {
+                updateForumBadge(did, false);
+            }
+        }
         ArrayList<MessageObject> popupArrayToRemove = new ArrayList<>();
         notificationsQueue.postRunnable(() -> {
             int old_unread_count = total_unread_count;
@@ -1512,6 +1541,9 @@ public class NotificationsController extends BaseController implements Notificat
                 if (newCount == 0) {
                     pushDialogs.remove(dialogId);
                     pushDialogsOverrideMention.remove(dialogId);
+                    if (markRead) {
+                        forumBadges.remove(dialogId);
+                    }
                     for (int a = 0; a < pushMessages.size(); a++) {
                         MessageObject messageObject = pushMessages.get(a);
                         if (!messageObject.messageOwner.from_scheduled && messageObject.getDialogId() == dialogId && !messageObject.isStoryReactionPush) {
@@ -1789,6 +1821,104 @@ public class NotificationsController extends BaseController implements Notificat
         });
     }
 
+    private static class ForumBadge {
+        final LongSparseIntArray pending = new LongSparseIntArray();
+        HashSet<Integer> readTopics;
+    }
+
+    private ForumBadge getForumBadge(long did) {
+        ForumBadge badge = forumBadges.get(did);
+        if (badge == null) {
+            badge = new ForumBadge();
+            forumBadges.put(did, badge);
+        }
+        return badge;
+    }
+
+    private void updateForumBadge(long did, boolean refresh) {
+        // Topic objects belong to the UI thread. Only pass their counters and ids to notificationsQueue.
+        TopicsController controller = getMessagesController().getTopicsController();
+        ArrayList<TLRPC.TL_forumTopic> topics = controller.getTopics(-did);
+        HashSet<Integer> read = new HashSet<>();
+        HashMap<Long, Integer> readIds = new HashMap<>();
+        boolean hasUnread = false;
+        TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(did);
+        boolean hasException = dialog != null && (dialog.unread_mentions_count > 0 || dialog.unread_reactions_count > 0);
+        if (topics != null) {
+            for (int i = 0; i < topics.size(); i++) {
+                TLRPC.TL_forumTopic topic = topics.get(i);
+                if (topic.isShort) {
+                    hasException = true;
+                    continue;
+                }
+                if (topic.read_inbox_max_id > 0) {
+                    readIds.put((long) topic.id, topic.read_inbox_max_id);
+                }
+                hasException |= topic.unread_mentions_count > 0 || topic.unread_reactions_count > 0;
+                if (topic.unread_count > 0) {
+                    hasUnread = true;
+                } else {
+                    read.add(topic.id);
+                }
+            }
+        }
+        HashSet<Integer> readTopics = hasUnread && !hasException ? read : null;
+        notificationsQueue.postRunnable(() -> {
+            if (refresh && pushDialogs.get(did) == null && forumBadges.get(did) == null) {
+                return;
+            }
+            ForumBadge badge = getForumBadge(did);
+            badge.readTopics = readTopics;
+            for (int i = badge.pending.size() - 1; i >= 0; i--) {
+                int mid = badge.pending.valueAt(i);
+                Integer readId = readIds.get(badge.pending.keyAt(i));
+                if (mid > 0 && readId != null && mid <= readId) {
+                    badge.pending.removeAt(i);
+                }
+            }
+            if (refresh && showBadgeNumber && !showBadgeMuted && pushDialogs.get(did) != null) {
+                setBadge(getTotalAllUnreadCount());
+            }
+        });
+        if (!refresh && topics == null && showBadgeNumber && !showBadgeMuted && getMessagesController().isDialogMuted(did, 0)) {
+            controller.preloadTopics(-did);
+        }
+    }
+
+    private boolean excludeForumFromBadge(long did, int unread, ForumBadge badge) {
+        if (unread <= 0 || badge.pending.size() != 0 || badge.readTopics == null || !getMessagesController().isForum(did)) {
+            return false;
+        }
+        SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
+        int override = getNotifyOverride(preferences, did, 0);
+        if (override == -1 ? isGlobalNotificationsEnabled(did, false, false) : override != 2) {
+            return false;
+        }
+        // Topic reads don't update pushDialogs. An enabled topic may be outside the cached page.
+        if (forumBadgeOverrides == null) {
+            forumBadgeOverrides = new ArrayList<>();
+            String prefix = NotificationsSettingsFacade.PROPERTY_NOTIFY + "-";
+            for (String key : preferences.getAll().keySet()) {
+                if (key.startsWith(prefix) && key.indexOf('_', prefix.length()) >= 0) {
+                    forumBadgeOverrides.add(key);
+                }
+            }
+        }
+        String prefix = NotificationsSettingsFacade.PROPERTY_NOTIFY + did + "_";
+        for (String key : forumBadgeOverrides) {
+            if (key.startsWith(prefix)) {
+                int topicId = Utilities.parseInt(key.substring(prefix.length()));
+                if (!badge.readTopics.contains(topicId)) {
+                    int topicOverride = getNotifyOverride(preferences, did, topicId);
+                    if (topicOverride != -1 && topicOverride != 2) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
     private int getTotalAllUnreadCount() {
         int count = 0;
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
@@ -1847,6 +1977,15 @@ public class NotificationsController extends BaseController implements Notificat
                     }
                 } else {
                     count += controller.pushDialogs.size();
+                }
+            }
+            if (!controller.showBadgeMuted) {
+                for (int i = 0; i < controller.forumBadges.size(); i++) {
+                    long did = controller.forumBadges.keyAt(i);
+                    Integer unread = controller.pushDialogs.get(did);
+                    if (unread != null && controller.excludeForumFromBadge(did, unread, controller.forumBadges.valueAt(i))) {
+                        count--;
+                    }
                 }
             }
         }
@@ -3394,6 +3533,18 @@ public class NotificationsController extends BaseController implements Notificat
             notificationsQueue.postRunnable(() -> {
                 if (pendingVoiceLoads.remove(path)) {
                     showOrUpdateNotification(true);
+                }
+            });
+        } else if (id == NotificationCenter.topicsDidLoaded && (boolean) args[1]) {
+            long did = -(long) args[0];
+            if (did < 0 && getMessagesController().isForum(did)) {
+                updateForumBadge(did, true);
+            }
+        } else if (id == NotificationCenter.notificationsSettingsUpdated) {
+            notificationsQueue.postRunnable(() -> {
+                forumBadgeOverrides = null;
+                if (showBadgeNumber && !showBadgeMuted) {
+                    setBadge(getTotalAllUnreadCount());
                 }
             });
         }
@@ -6335,6 +6486,9 @@ public class NotificationsController extends BaseController implements Notificat
         updateServerNotificationsSettings(type);
         getMessagesStorage().updateMutedDialogsFiltersCounters();
         deleteNotificationChannelGlobal(type);
+        if (type == TYPE_GROUP && showBadgeNumber && !showBadgeMuted) {
+            updateBadge();
+        }
     }
 
     public static String getGlobalNotificationsKey(int type) {
