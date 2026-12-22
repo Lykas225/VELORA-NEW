@@ -297,7 +297,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     private void setSkipDrawSelector(boolean skipDrawSelector) {
         drawCustomSelector = skipDrawSelector;
         if (drawCustomSelector) {
-            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
+            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.15f));
         }
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
@@ -367,7 +367,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     {
         selectedTabPositionOffsetX.setSpring(new SpringForce(1)
             .setStiffness(SpringForce.STIFFNESS_MEDIUM)
-            .setDampingRatio(SpringForce.DAMPING_RATIO_LOW_BOUNCY));
+            .setDampingRatio(0.72f));
         scaleX.setSpring(new SpringForce(1f)
             .setStiffness(250)
             .setDampingRatio(0.25f));
