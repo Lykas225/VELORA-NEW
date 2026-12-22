@@ -1033,7 +1033,7 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
                     LinearLayout linearLayout = new LinearLayout(context);
                     linearLayout.setOrientation(LinearLayout.VERTICAL);
 
-                    HeaderCell headerCell = new HeaderCell(context, Theme.key_dialogTextBlue2, 23, 15, false);
+                    HeaderCell headerCell = new HeaderCell(context, Theme.key_telegram_color, 23, 15, false);
                     headerCell.setHeight(47);
                     headerCell.setText(getString("ChatHistory", R.string.ChatHistory));
                     linearLayout.addView(headerCell);
