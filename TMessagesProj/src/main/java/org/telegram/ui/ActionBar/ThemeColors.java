@@ -579,9 +579,9 @@ public class ThemeColors {
         defaultColors[key_chat_outQuote] = 0xff6AB860;
 
         defaultColors[key_profile_creatorIcon] = 0xffe53945;
-        defaultColors[key_profile_actionIcon] = 0xff81868a;
-        defaultColors[key_profile_actionBackground] = 0xffffffff;
-        defaultColors[key_profile_actionPressedBackground] = 0x121a1d21;
+        defaultColors[key_profile_actionIcon] = TELEGRAM_COLOR_TEXT;
+        defaultColors[key_profile_actionBackground] = 0xfffbecee;
+        defaultColors[key_profile_actionPressedBackground] = 0x22e53945;
         defaultColors[key_profile_verifiedBackground] = TELEGRAM_COLOR;
         defaultColors[key_profile_verifiedCheck] = 0xffffffff;
         defaultColors[key_profile_title] = 0xff222222;
