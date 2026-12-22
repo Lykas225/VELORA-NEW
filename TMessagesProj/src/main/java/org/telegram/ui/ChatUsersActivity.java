@@ -3599,7 +3599,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                     actionCell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
                     if (position == addNewRow) {
                         if (type == TYPE_KICKED) {
-                            actionCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
+                            actionCell.setColors(Theme.key_telegram_color, Theme.key_telegram_color_text);
                             actionCell.setText(getString("ChannelAddException", R.string.ChannelAddException), null, R.drawable.msg_contact_add, participantsStartRow != -1);
                         } else if (type == TYPE_BANNED) {
                             actionCell.setText(getString("ChannelBlockUser", R.string.ChannelBlockUser), null, R.drawable.msg_user_remove, false);
@@ -4115,7 +4115,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
         themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextCheckCell2.class}, new String[]{"checkBox"}, null, null, null, Theme.key_switch2TrackChecked));
 
         themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{ManageChatUserCell.class}, new String[]{"statusColor"}, null, null, cellDelegate, Theme.key_windowBackgroundWhiteGrayText));
-        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{ManageChatUserCell.class}, new String[]{"statusOnlineColor"}, null, null, cellDelegate, Theme.key_windowBackgroundWhiteBlueText));
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{ManageChatUserCell.class}, new String[]{"statusOnlineColor"}, null, null, cellDelegate, Theme.key_telegram_color_text));
 
 
 
@@ -4161,7 +4161,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                 return;
             }
             final int statusColor = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText);
-            final int statusOnlineColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText);
+            final int statusOnlineColor = Theme.getColor(Theme.key_telegram_color_text);
             if (statusColor == lastStatusColor && statusOnlineColor == lastStatusOnlineColor) {
                 return;
             }
