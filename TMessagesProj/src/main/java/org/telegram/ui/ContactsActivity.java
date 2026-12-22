@@ -389,7 +389,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
             }
         };
         listViewAdapter.setSortType(sortItem != null ? (sortByName ? 1 : 2) : 0, false);
-        listViewAdapter.setSectionLetterTextSize(17);
+        listViewAdapter.setSectionLetterTextSize(18);
         listViewAdapter.setDisableSections(disableSections);
         listViewAdapter.includeSearch = false;
 
