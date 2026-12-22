@@ -844,16 +844,16 @@ public class ThemeColors {
         defaultColors[key_chat_reactionServiceButtonBackgroundSelected] = 0xffffffff;
         defaultColors[key_chat_reactionServiceButtonTextSelected] = 0xFF000000;
 
-        defaultColors[key_premiumGradient0] = 0xff4ACD43;
-        defaultColors[key_premiumGradient1] = 0xff55A5FF;
-        defaultColors[key_premiumGradient2] = 0xffA767FF;
-        defaultColors[key_premiumGradient3] = 0xffDB5C9D;
-        defaultColors[key_premiumGradient4] = 0xffF38926;
+        defaultColors[key_premiumGradient0] = 0xffFF6B72;
+        defaultColors[key_premiumGradient1] = 0xffFF4658;
+        defaultColors[key_premiumGradient2] = 0xffB51F3A;
+        defaultColors[key_premiumGradient3] = 0xff7A1830;
+        defaultColors[key_premiumGradient4] = 0xffF29A8D;
 
-        defaultColors[key_premiumGradientBackground1] = 0xff55A5FF;
-        defaultColors[key_premiumGradientBackground2] = 0xffA767FF;
-        defaultColors[key_premiumGradientBackground3] = 0xffDB5C9D;
-        defaultColors[key_premiumGradientBackground4] = 0xffF38926;
+        defaultColors[key_premiumGradientBackground1] = 0xffF04455;
+        defaultColors[key_premiumGradientBackground2] = 0xffC52D4A;
+        defaultColors[key_premiumGradientBackground3] = 0xff8E1E3A;
+        defaultColors[key_premiumGradientBackground4] = 0xff541525;
         defaultColors[key_premiumGradientBackgroundOverlay] = Color.WHITE;
         defaultColors[key_premiumStarGradient1] = 0xffFFFFFF;
         defaultColors[key_premiumStarGradient2] = 0xffE3ECFA;
@@ -861,9 +861,9 @@ public class ThemeColors {
         defaultColors[key_premiumCoinGradient2] = -4167942;
         defaultColors[key_premiumStartSmallStarsColor] = ColorUtils.setAlphaComponent(Color.WHITE, 90);
         defaultColors[key_premiumStartSmallStarsColor2] = ColorUtils.setAlphaComponent(Color.WHITE, 90);
-        defaultColors[key_premiumGradientBottomSheet1] = 0xff5B9DE7;
-        defaultColors[key_premiumGradientBottomSheet2] = 0xffAB87DD;
-        defaultColors[key_premiumGradientBottomSheet3] = 0xffE794BE;
+        defaultColors[key_premiumGradientBottomSheet1] = 0xffF04455;
+        defaultColors[key_premiumGradientBottomSheet2] = 0xffB82B48;
+        defaultColors[key_premiumGradientBottomSheet3] = 0xff6F1B32;
         defaultColors[key_topics_unreadCounter] = 0xff4ecc5e;
         defaultColors[key_topics_unreadCounterMuted] = 0xff8b8d8f;
         defaultColors[key_starsGradient1] = 0xffFEC846;
