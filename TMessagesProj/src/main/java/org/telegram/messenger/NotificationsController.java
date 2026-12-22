@@ -1738,12 +1738,12 @@ public class NotificationsController extends BaseController implements Notificat
                         pushDialogsOverrideMention.put(originalDialogId, current == null ? 1 : current + 1);
                     }
 
-                    Integer currentCount = pushDialogs.get(dialogId);
+                    Integer currentCount = pushDialogs.get(originalDialogId);
                     int newCount = currentCount != null ? currentCount + 1 : 1;
 
-                    if (getMessagesController().isCommunity(dialogId)) {
+                    if (getMessagesController().isCommunity(originalDialogId)) {
 
-                    } else if (getMessagesController().isForum(dialogId)) {
+                    } else if (getMessagesController().isForum(originalDialogId)) {
                         if (currentCount != null) {
                             total_unread_count -= currentCount > 0 ? 1 : 0;
                         }
@@ -1754,7 +1754,7 @@ public class NotificationsController extends BaseController implements Notificat
                         }
                         total_unread_count += newCount;
                     }
-                    pushDialogs.put(dialogId, newCount);
+                    pushDialogs.put(originalDialogId, newCount);
                 }
             }
 
