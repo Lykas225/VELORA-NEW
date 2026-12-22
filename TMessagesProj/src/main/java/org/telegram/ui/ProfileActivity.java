@@ -5636,7 +5636,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             textView.setText(LocaleController.getString(R.string.BanFromTheGroupNoCaps));
             frameLayout1.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 1, 0, 0));
 
-            listView.setPadding(0, getHeaderExtraHeight(), 0, AndroidUtilities.dp(48));
+            listView.setPadding(0, getHeaderExtraHeight(), 0, AndroidUtilities.dp(56));
             listView.setBottomGlowOffset(AndroidUtilities.dp(48));
         } else {
             listView.setPadding(0, getHeaderExtraHeight(), 0, 0);
@@ -5986,7 +5986,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         };
         nameTextView.setTextColor(getThemedColor(Theme.key_profile_title));
-        nameTextView.setPadding(0, AndroidUtilities.dp(6), 0, AndroidUtilities.dp(4));
+        nameTextView.setPadding(0, AndroidUtilities.dp(8), 0, AndroidUtilities.dp(6));
         nameTextView.setTextSizePx(dp(17.5f));
         nameTextView.setGravity(Gravity.LEFT);
         nameTextView.setTypeface(AndroidUtilities.bold());
@@ -6045,7 +6045,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         onlineTextView.setGravity(Gravity.LEFT);
         onlineTextView.setPivotX(dp(8));
         onlineTextView.setPivotY(dp(8));
-        onlineTextView.setPadding(AndroidUtilities.dp(4), AndroidUtilities.dp(2), AndroidUtilities.dp(4), AndroidUtilities.dp(2));
+        onlineTextView.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(3), AndroidUtilities.dp(6), AndroidUtilities.dp(3));
         onlineTextView.setFocusable(true);
         avatarContainer2.addView(onlineTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 109 - 4, -2, 8 - 4, 0));
         checkPhotoDescriptionAlpha();

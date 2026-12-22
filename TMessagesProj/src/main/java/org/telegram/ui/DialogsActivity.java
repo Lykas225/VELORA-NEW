@@ -3438,7 +3438,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             } else {
                 statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
                 statusDrawable.center = true;
-                logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
+                logoDrawable = context.getResources().getDrawable(R.drawable.kylogram_logo).mutate();
                 logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
                 // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
                 // theme hook only recolors when the color differs from the last one applied
@@ -4649,11 +4649,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         BlurredBackgroundDrawable searchTabsViewBackground = iBlur3FactoryLiquidGlass.create(searchTabsAndFiltersLayout, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
         searchTabsViewBackground.setRadius(dp(18));
         searchTabsViewBackground.setPadding(dp(6.666f));
-        searchTabsAndFiltersLayout.setPadding(0, dp(7), 0, dp(7));
+        searchTabsAndFiltersLayout.setPadding(0, dp(8), 0, dp(8));
         searchTabsAndFiltersLayout.setBlurredBackground(searchTabsViewBackground);
 
         filtersView = new FiltersView(getParentActivity(), null);
-        filtersView.setPadding(0, dp(3), 0, dp(3));
+        filtersView.setPadding(0, dp(4), 0, dp(4));
         filtersView.drawDivider = false;
         filtersView.setOnItemClickListener((view, position) -> {
             filtersView.cancelClickRunnables(true);
@@ -5080,7 +5080,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             BlurredBackgroundDrawable filterTabsViewBackground = iBlur3FactoryLiquidGlass.create(filterTabsView, BlurredBackgroundProviderImpl.topPanelTabs(resourceProvider));
             filterTabsViewBackground.setRadius(dp(18));
             filterTabsViewBackground.setPadding(dp(6.666f));
-            filterTabsView.setPadding(0, dp(7), 0, dp(7));
+            filterTabsView.setPadding(0, dp(8), 0, dp(8));
             filterTabsView.setBlurredBackground(filterTabsViewBackground);
             filterTabsView.setOnUnreadOnlyBannerListeners(() -> {
                 getMessagesController().setFilterUnreadOnly(getUnreadOnlyBannerFilter(), false);
