@@ -170,10 +170,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private boolean drawCommunityAvatar;
     private boolean isShareToStoryCell;
     public ShareDialogCell.RepostStoryDrawable repostStoryDrawable;
-    public int avatarStart = 13;
-    public int messagePaddingStart = 76;
-    public int heightDefault = 76;
-    public int heightThreeLines = 84;
+    public int avatarStart = 14;
+    public int messagePaddingStart = 78;
+    public int heightDefault = 80;
+    public int heightThreeLines = 88;
     public int addHeightForTags = 3;
     public int addForumHeightForTags = 11;
     public TLRPC.TL_forumTopic forumTopic;
