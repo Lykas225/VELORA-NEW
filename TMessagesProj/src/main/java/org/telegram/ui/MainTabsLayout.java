@@ -54,8 +54,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         this.resourcesProvider = resourcesProvider;
     }
 
-    private static final float[] PASS_TEXT_SIZES_DP = {12f, 12f, 10f};
-    private static final int[] PASS_PADDINGS_DP = {16, 8, 4};
+    private static final float[] PASS_TEXT_SIZES_DP = {13f, 12f, 11f};
+    private static final int[] PASS_PADDINGS_DP = {18, 10, 6};
 
     private int maxWidthPx;
 
