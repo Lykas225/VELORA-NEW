@@ -40,7 +40,7 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
     private Theme.ResourcesProvider resourcesProvider;
     private LinearLayout contentView;
 
-    private final float sectionRadius = dp(16);
+    private final float sectionRadius = dp(20);
     private final Paint backgroundPaint = new Paint();
     private final Paint sectionPaint = new Paint();
     private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -86,7 +86,7 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         this.contentView = content;
         setWillNotDraw(false);
 
-        contentView.setPadding(dp(12), dp(enableTopPadding ? 12 : 4), dp(12), dp(12));
+        contentView.setPadding(dp(16), dp(enableTopPadding ? 16 : 6), dp(16), dp(16));
 
     }
 
