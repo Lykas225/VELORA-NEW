@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - master
+      - kylogram-redesign
     tags:
       - "v*"
 
@@ -47,7 +48,7 @@ jobs:
 
       - name: Build universal APK
         env:
-          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx5g\ -XX:MaxMetaspaceSize=1g"
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx5g\\ -XX:MaxMetaspaceSize=1g"
         run: |
           chmod +x ./gradlew
           ./gradlew :TMessagesProj_App:assembleAfatRelease --no-daemon --stacktrace
