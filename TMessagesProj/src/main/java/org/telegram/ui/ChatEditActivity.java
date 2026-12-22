@@ -811,7 +811,7 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
                 }
             };
             ThemeBind.selectorBackground(setAvatarCell, Theme.getSelectorDrawable(false), null, ThemeBind.of(Theme.key_listSelector));
-            setAvatarCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
+            setAvatarCell.setColors(Theme.key_telegram_color, Theme.key_telegram_color_text);
             setAvatarCell.setOnClickListener(v -> {
                 openSetPhotoAlert();
             });
@@ -1561,7 +1561,7 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
                 linearLayout1.addView(communityGapView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 14));
             } else {
                 communityCell = new TextCell(context);
-                communityCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
+                communityCell.setColors(Theme.key_telegram_color, Theme.key_telegram_color_text);
                 ThemeBind.textColor(communityCell.getTextView(), Theme.key_telegram_color_text);
                 ThemeBind.selectorBackground(communityCell, Theme.getSelectorDrawable(false), null, ThemeBind.of(Theme.key_listSelector));
                 communityCell.setTextAndIcon(getString(isBot ?
