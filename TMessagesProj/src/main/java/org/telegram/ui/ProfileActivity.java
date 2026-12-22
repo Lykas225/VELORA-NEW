@@ -5636,7 +5636,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             textView.setText(LocaleController.getString(R.string.BanFromTheGroupNoCaps));
             frameLayout1.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 1, 0, 0));
 
-            listView.setPadding(0, getHeaderExtraHeight(), 0, AndroidUtilities.dp(48));
+            listView.setPadding(0, getHeaderExtraHeight(), 0, AndroidUtilities.dp(56));
             listView.setBottomGlowOffset(AndroidUtilities.dp(48));
         } else {
             listView.setPadding(0, getHeaderExtraHeight(), 0, 0);
