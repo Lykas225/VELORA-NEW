@@ -29,7 +29,7 @@ public class ThemeColors {
         defaultColors[key_dialogTextBlue] = TELEGRAM_COLOR;
         defaultColors[key_dialogTextBlue2] = TELEGRAM_COLOR;
         defaultColors[key_dialogTextBlue4] = TELEGRAM_COLOR;
-        defaultColors[key_dialogTextGray] = 0xff348bc1;
+        defaultColors[key_dialogTextGray] = 0xff777d82;
         defaultColors[key_dialogTextGray2] = 0xff757575;
         defaultColors[key_dialogTextGray3] = 0xff999999;
         defaultColors[key_dialogTextGray4] = 0xffb3b3b3;
@@ -922,7 +922,7 @@ public class ThemeColors {
         defaultColors[key_botKeyboard_button_primary] = TELEGRAM_COLOR;
         defaultColors[key_botKeyboard_button_success] = 0xFF40b135;
 
-        defaultColors[key_telegram_color_dialogsLogo] = 0xFF168bdb;
+        defaultColors[key_telegram_color_dialogsLogo] = TELEGRAM_COLOR;
         defaultColors[key_telegram_color] = TELEGRAM_COLOR;
         defaultColors[key_telegram_color_text] = TELEGRAM_COLOR_TEXT;
 
