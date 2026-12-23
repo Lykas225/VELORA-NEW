@@ -66,11 +66,25 @@ jobs:
             "ndk;27.2.12479018" \
             "cmake;3.22.1"
 
-      - name: Build debug APK
+      - name: Free runner disk space
         shell: bash
         run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/system-images
+          docker system prune -af || true
+          df -h /
+
+      - name: Build arm64 debug APK (baseline only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The target test device is ARM64. Restrict native compilation to this ABI
+          # to avoid exhausting the standard GitHub-hosted runner disk.
+          sed -i 's/abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"/abiFilters "arm64-v8a"/g' TMessagesProj_App/build.gradle
+          grep -n 'abiFilters' TMessagesProj_App/build.gradle
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatDebug
+          ./gradlew --no-daemon --max-workers=2 --stacktrace :TMessagesProj_App:assembleAfatDebug
 
       - name: Upload baseline APK
         uses: actions/upload-artifact@v4
