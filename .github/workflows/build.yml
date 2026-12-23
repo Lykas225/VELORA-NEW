@@ -12,7 +12,7 @@ on:
         default: release
 
 permissions:
-  contents: read
+  contents: write   # only used to publish the failure log to the ci-logs branch
 
 concurrency:
   group: build-${{ github.ref }}
@@ -109,7 +109,34 @@ jobs:
         run: |
           chmod +x ./gradlew
           if [ "$VARIANT" = "debug" ]; then TASK=assembleAfatDebug; else TASK=assembleAfatRelease; fi
-          ./gradlew --no-daemon --stacktrace ":TMessagesProj_App:$TASK"
+          ./gradlew --no-daemon --stacktrace ":TMessagesProj_App:$TASK" 2>&1 | tee build.log
+
+      - name: Publish failure log to ci-logs branch
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p /tmp/ci
+          {
+            echo "run ${{ github.run_id }} | ref ${{ github.ref_name }} | sha ${{ github.sha }} | variant $VARIANT"
+            echo
+            if [ -f build.log ]; then
+              echo "===== ERROR LINES ====="
+              grep -n -E "FAILED|What went wrong|error:|Error:|Exception|Execution failed|Caused by|ninja: build stopped" build.log | head -80 || true
+              echo
+              echo "===== LOG TAIL ====="
+              tail -n 250 build.log
+            else
+              echo "build.log not found: the job failed before the Gradle build started."
+            fi
+          } > /tmp/ci/last-failure.txt
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git checkout -q --orphan ci-logs
+          git rm -rf -q . || true
+          cp /tmp/ci/last-failure.txt last-failure.txt
+          git add last-failure.txt
+          git commit -q -m "build log for run ${{ github.run_id }}"
+          git push -f origin ci-logs
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
