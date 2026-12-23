@@ -158,6 +158,10 @@ android {
     defaultConfig {
         minSdk 23
 
+        // Telegram API credentials come from CI secrets (env) or gradle properties, never from git.
+        buildConfigField "int", "TG_API_ID", (System.getenv("TG_API_ID") ?: (project.findProperty("TG_API_ID") ?: "0")).toString().trim()
+        buildConfigField "String", "TG_API_HASH", "\"" + (System.getenv("TG_API_HASH") ?: (project.findProperty("TG_API_HASH") ?: "")).toString().trim() + "\""
+
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 
         multiDexEnabled true
