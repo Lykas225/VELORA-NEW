@@ -97,3 +97,5 @@
 # Use -keep to explicitly keep any other classes shrinking would remove
 #-dontoptimize
 #-dontobfuscate
+# tg-ws-proxy-rs JNI: the native library looks this class and its methods up by name
+-keep class io.github.valnesfjord.tgwsproxyrs.NativeProxy { *; }

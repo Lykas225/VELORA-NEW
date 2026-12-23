@@ -1470,6 +1470,48 @@ public class SharedConfig {
         }
     }
 
+    /**
+     * Starts the bundled local proxy and, on first launch only, adds it to the proxy list
+     * and makes it the active proxy. A proxy the user later deletes does not come back.
+     */
+    public static void seedBuiltinProxy() {
+        try {
+            if (!VeloraProxy.start()) {
+                return;
+            }
+            final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+            if (preferences.getBoolean("velora_builtin_seeded", false)) {
+                return;
+            }
+            loadProxyList();
+            final ProxySettings settings = ProxySettings.builder()
+                    .setType(ProxySettings.Type.MTPROTO)
+                    .setAddress(VeloraProxy.HOST)
+                    .setPort(VeloraProxy.PORT)
+                    .setSecret(VeloraProxy.clientSecret())
+                    .setUser("")
+                    .setPassword("")
+                    .build();
+            if (!settings.isValid()) {
+                FileLog.e("VELORA built-in proxy settings are invalid");
+                return;
+            }
+            final ProxyInfo info = new ProxyInfo(settings);
+            proxyList.add(0, info);
+            final SharedPreferences.Editor editor = preferences.edit();
+            editor.putBoolean("velora_builtin_seeded", true);
+            if (currentProxy == null) {
+                currentProxy = info;
+                settings.toSharedPreferences(editor);
+                editor.putBoolean("proxy_enabled", true);
+            }
+            editor.apply();
+            saveProxyList();
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
     private static ProxyInfo parseProxyLink(String link) {
         try {
             final Uri uri = Uri.parse(link.trim());
