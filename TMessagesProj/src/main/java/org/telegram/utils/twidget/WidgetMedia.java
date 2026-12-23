@@ -280,7 +280,8 @@ public final class WidgetMedia {
     private static final ArrayList<Entry> toMeasure = new ArrayList<>(), measuring = new ArrayList<>();
     /** UI: what waits for the shown widgets' heights ({@link #whenShownHeightsKnown}). */
     private static final ArrayList<Runnable> heightWaiters = new ArrayList<>();
-    private static boolean linkDialogShown, appPaused;
+    private static AlertDialog linkDialog;
+    private static boolean appPaused;
 
     private WidgetMedia() {
     }
@@ -1444,7 +1445,10 @@ public final class WidgetMedia {
      * the client's own t.me handling (docs/sdk-v1.md §5.2). One dialog at a time.
      */
     private static void openLink(String url, boolean telegram) {
-        if (TextUtils.isEmpty(url) || linkDialogShown) return;
+        if (linkDialog != null && (!linkDialog.isShowing() || linkDialog.isDismissed())) {
+            linkDialog = null;
+        }
+        if (TextUtils.isEmpty(url) || linkDialog != null) return;
         BaseFragment fragment = LaunchActivity.getSafeLastFragment();
         if (fragment == null || fragment.getParentActivity() == null) return;
         Context context = fragment.getParentActivity();
@@ -1452,14 +1456,22 @@ public final class WidgetMedia {
             Browser.openUrl(context, url);
             return;
         }
-        linkDialogShown = true;
+        AlertDialog[] holder = new AlertDialog[1];
+        android.content.DialogInterface.OnDismissListener clear = d -> {
+            if (linkDialog == holder[0]) linkDialog = null;
+        };
         AlertDialog dialog = new AlertDialog.Builder(context, fragment.getResourceProvider())
                 .setTitle(LocaleController.getString(R.string.WidgetOpenLinkTitle))
                 .setMessage(LocaleController.formatString(R.string.WidgetOpenLinkText, url))
                 .setPositiveButton(LocaleController.getString(R.string.Open), (d, w) -> Browser.openUrl(context, url, true, false))
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .setOnPreDismissListener(clear)
                 .create();
-        dialog.setOnDismissListener(d -> linkDialogShown = false);
-        if (fragment.showDialog(dialog) == null) linkDialogShown = false;
+        holder[0] = dialog;
+        linkDialog = dialog;
+        dialog.setOnDismissListener(clear);
+        if (fragment.showDialog(dialog, clear) == null && linkDialog == dialog) {
+            linkDialog = null;
+        }
     }
 }
