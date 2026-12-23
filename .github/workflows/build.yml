@@ -26,7 +26,7 @@ jobs:
 
     env:
       VARIANT: ${{ inputs.variant || 'release' }}
-      TG_API_ID: ${{ secrets.TG_API_ID }}
+      TG_API_ID: ${{ secrets.TG_API_ID || vars.TG_API_ID }}
       TG_API_HASH: ${{ secrets.TG_API_HASH }}
       ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -52,6 +52,7 @@ jobs:
           exit $missing
 
       - name: Checkout source and all submodules
+        id: checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
@@ -112,7 +113,7 @@ jobs:
           ./gradlew --no-daemon --stacktrace ":TMessagesProj_App:$TASK" 2>&1 | tee build.log
 
       - name: Publish failure log to ci-logs branch
-        if: failure()
+        if: failure() && steps.checkout.outcome == 'success'
         shell: bash
         run: |
           mkdir -p /tmp/ci
