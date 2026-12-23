@@ -19,6 +19,7 @@ import android.media.MediaCodecList;
 import android.os.Build;
 import android.os.Environment;
 import android.os.SystemClock;
+import android.net.Uri;
 import android.text.TextUtils;
 import android.util.Base64;
 import android.webkit.WebView;
@@ -1466,6 +1467,96 @@ public class SharedConfig {
         if (currentProxy == null && proxySettings.isValid()) {
             ProxyInfo info = currentProxy = new ProxyInfo(proxySettings);
             proxyList.add(0, info);
+        }
+    }
+
+    private static ProxyInfo parseProxyLink(String link) {
+        try {
+            final Uri uri = Uri.parse(link.trim());
+            final String host = uri.getHost();
+            final String path = uri.getPath();
+            final boolean isTg = "tg".equals(uri.getScheme()) && ("proxy".equals(host) || "socks".equals(host));
+            final boolean isWeb = ("t.me".equals(host) || "telegram.me".equals(host)) && path != null && ("/proxy".equals(path) || "/socks".equals(path));
+            if (!isTg && !isWeb) {
+                return null;
+            }
+            final String server = uri.getQueryParameter("server");
+            final String port = uri.getQueryParameter("port");
+            if (TextUtils.isEmpty(server) || TextUtils.isEmpty(port)) {
+                return null;
+            }
+            final String secret = uri.getQueryParameter("secret");
+            final String user = uri.getQueryParameter("user");
+            final String pass = uri.getQueryParameter("pass");
+            final ProxySettings.Builder builder = ProxySettings.builder()
+                    .setAddress(server)
+                    .setPort(Integer.parseInt(port));
+            if (!TextUtils.isEmpty(secret)) {
+                builder.setType(ProxySettings.Type.MTPROTO).setSecret(secret).setUser("").setPassword("");
+            } else {
+                builder.setType(ProxySettings.Type.SOCKS5).setSecret("")
+                        .setUser(user == null ? "" : user)
+                        .setPassword(pass == null ? "" : pass);
+            }
+            final ProxySettings settings = builder.build();
+            return settings.isValid() ? new ProxyInfo(settings) : null;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return null;
+        }
+    }
+
+    /**
+     * Adds the proxies baked into the build (BuildConfig.DEFAULT_PROXIES, filled from a CI secret)
+     * to the user's proxy list. Runs once per distinct value, so proxies the user deleted do not
+     * come back on every launch, and manually added ones are kept.
+     */
+    public static void seedDefaultProxies() {
+        try {
+            final String raw = BuildConfig.DEFAULT_PROXIES;
+            if (TextUtils.isEmpty(raw)) {
+                return;
+            }
+            final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+            if (raw.equals(preferences.getString("velora_proxy_seed", ""))) {
+                return;
+            }
+            loadProxyList();
+            boolean added = false;
+            for (String token : raw.trim().split("[\\s,;]+")) {
+                final ProxyInfo info = parseProxyLink(token);
+                if (info == null) {
+                    continue;
+                }
+                boolean exists = false;
+                for (ProxyInfo existing : proxyList) {
+                    if (Objects.equals(existing.settings, info.settings)) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) {
+                    proxyList.add(0, info);
+                    added = true;
+                }
+            }
+            final SharedPreferences.Editor editor = preferences.edit();
+            editor.putString("velora_proxy_seed", raw);
+            if (added) {
+                if (currentProxy == null && !proxyList.isEmpty()) {
+                    currentProxy = proxyList.get(0);
+                    currentProxy.settings.toSharedPreferences(editor);
+                    editor.putBoolean("proxy_enabled", true);
+                }
+                proxyRotationEnabled = true;
+                editor.putBoolean("proxyRotationEnabled", true);
+            }
+            editor.apply();
+            if (added) {
+                saveProxyList();
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
         }
     }
 

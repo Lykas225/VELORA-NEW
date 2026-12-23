@@ -28,6 +28,7 @@ jobs:
       VARIANT: ${{ inputs.variant || 'release' }}
       TG_API_ID: ${{ secrets.TG_API_ID || vars.TG_API_ID }}
       TG_API_HASH: ${{ secrets.TG_API_HASH }}
+      VELORA_PROXIES: ${{ secrets.VELORA_PROXIES }}
       ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
       ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
