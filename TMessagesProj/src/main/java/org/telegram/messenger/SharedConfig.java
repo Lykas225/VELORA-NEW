@@ -1471,9 +1471,8 @@ public class SharedConfig {
     }
 
     /**
-     * Starts the bundled local proxy and, on first launch only, adds it to the proxy list
-     * and makes it the active proxy when the user has not already selected another proxy.
-     * A proxy the user later deletes does not come back.
+     * Starts the bundled local proxy and adds it to the proxy list on first launch.
+     * Existing built-in entries are migrated to the currently selected loopback port.
      */
     public static void seedBuiltinProxy() {
         try {
@@ -1482,9 +1481,7 @@ public class SharedConfig {
                 return;
             }
             final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
-            if (preferences.getBoolean("velora_builtin_seeded", false)) {
-                return;
-            }
+            final boolean seeded = preferences.getBoolean("velora_builtin_seeded", false);
             final ProxySettings settings = ProxySettings.builder()
                     .setType(ProxySettings.Type.MTPROTO)
                     .setAddress(VeloraProxy.HOST)
@@ -1497,24 +1494,64 @@ public class SharedConfig {
                 FileLog.e("VELORA built-in proxy settings are invalid");
                 return;
             }
-            final boolean activate = currentProxy == null;
-            final ProxyInfo info = new ProxyInfo(settings);
-            proxyList.add(0, info);
+
+            ProxyInfo builtin = null;
+            for (ProxyInfo info : proxyList) {
+                if (isBuiltinProxy(info.settings)) {
+                    builtin = info;
+                    break;
+                }
+            }
+
             final SharedPreferences.Editor editor = preferences.edit();
-            editor.putBoolean("velora_builtin_seeded", true);
-            if (activate) {
-                currentProxy = info;
-                settings.toSharedPreferences(editor);
-                editor.putBoolean("proxy_enabled", true);
+            boolean changed = false;
+            boolean activate = false;
+            if (builtin != null) {
+                if (!builtin.settings.equals(settings)) {
+                    builtin.settings = settings;
+                    changed = true;
+                }
+                if (currentProxy == builtin) {
+                    settings.toSharedPreferences(editor);
+                    activate = preferences.getBoolean("proxy_enabled", false);
+                } else if (!seeded && currentProxy == null) {
+                    currentProxy = builtin;
+                    settings.toSharedPreferences(editor);
+                    editor.putBoolean("proxy_enabled", true);
+                    activate = true;
+                }
+            } else if (!seeded) {
+                builtin = new ProxyInfo(settings);
+                proxyList.add(0, builtin);
+                changed = true;
+                if (currentProxy == null) {
+                    currentProxy = builtin;
+                    settings.toSharedPreferences(editor);
+                    editor.putBoolean("proxy_enabled", true);
+                    activate = true;
+                }
+            }
+
+            if (!seeded) {
+                editor.putBoolean("velora_builtin_seeded", true);
             }
             editor.apply();
-            saveProxyList();
+            if (changed || !seeded) {
+                saveProxyList();
+            }
             if (activate) {
                 ConnectionsManager.setProxySettings(true, settings);
             }
         } catch (Throwable e) {
             FileLog.e(e);
         }
+    }
+
+    private static boolean isBuiltinProxy(ProxySettings settings) {
+        return settings != null
+                && settings.getType() == ProxySettings.Type.MTPROTO
+                && VeloraProxy.HOST.equals(settings.getAddress())
+                && VeloraProxy.clientSecret().equals(settings.getSecret());
     }
 
     private static ProxyInfo parseProxyLink(String link) {
