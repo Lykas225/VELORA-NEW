@@ -1,6 +1,7 @@
 package io.github.valnesfjord.tgwsproxyrs;
 
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.VeloraProxy;
 
 /**
  * JNI boundary for tg-ws-proxy-rs (MIT, https://github.com/valnesfjord/tg-ws-proxy-rs).
@@ -42,6 +43,7 @@ public final class NativeProxy {
 
     public static void onNativeListening(String link) {
         FileLog.d("tgws listening");
+        VeloraProxy.onNativeListening();
     }
 
     public static void onNativeError(String message) {
