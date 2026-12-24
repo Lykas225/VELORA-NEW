@@ -297,6 +297,7 @@ public class ApplicationLoader extends Application {
         } catch (Throwable ignore) {
 
         }
+        VeloraProxy.installDiagnostics(applicationContext);
 
         super.onCreate();
 

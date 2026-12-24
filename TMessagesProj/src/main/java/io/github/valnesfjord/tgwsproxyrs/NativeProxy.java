@@ -25,7 +25,7 @@ public final class NativeProxy {
             System.loadLibrary("tg_ws_proxy_jni");
             loaded = true;
         } catch (Throwable e) {
-            FileLog.e("tg_ws_proxy_jni is not available: " + e);
+            VeloraProxy.log("tg_ws_proxy_jni is not available: " + e);
         }
         return loaded;
     }
@@ -38,19 +38,19 @@ public final class NativeProxy {
     public static native boolean nativeIsRunning();
 
     public static void onNativeLog(String line) {
-        FileLog.d("tgws: " + line);
+        VeloraProxy.log("core: " + line);
     }
 
     public static void onNativeListening(String link) {
-        FileLog.d("tgws listening");
+        VeloraProxy.log("core: listening");
         VeloraProxy.onNativeListening();
     }
 
     public static void onNativeError(String message) {
-        FileLog.e("tgws error: " + message);
+        VeloraProxy.log("core ERROR: " + message);
     }
 
     public static void onNativeStopped() {
-        FileLog.d("tgws stopped");
+        VeloraProxy.log("core: stopped");
     }
 }

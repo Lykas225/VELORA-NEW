@@ -99,6 +99,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     private int proxyEndRow;
     @Keep
     private int proxyAddRow;
+    private int veloraLogRow;
     private int proxyShadowRow;
     private int rotationRow;
     private int rotationTimeoutRow;
@@ -490,6 +491,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 ConnectionsManager.setProxySettings(useProxySettings, SharedConfig.currentProxy.settings);
             } else if (position == proxyAddRow) {
                 presentFragment(new ProxySettingsActivity());
+            } else if (position == veloraLogRow) {
+                showVeloraLog();
             } else if (position == deleteAllRow) {
                 AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
                 builder.setMessage(getString(R.string.DeleteAllProxiesConfirm));
@@ -600,6 +603,24 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         return fragmentView;
     }
 
+    private void showVeloraLog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final String text = org.telegram.messenger.VeloraProxy.dumpDiagnostics();
+        final AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle("Журнал встроенного прокси");
+        builder.setMessage(text);
+        builder.setPositiveButton("Скопировать", (dialog, which) -> AndroidUtilities.addToClipboard(text));
+        builder.setNeutralButton("В Загрузки", (dialog, which) -> {
+            final boolean ok = org.telegram.messenger.VeloraProxy.saveToDownloads(getParentActivity(),
+                    "VELORA-proxy-log-" + System.currentTimeMillis() + ".txt", text);
+            android.widget.Toast.makeText(getParentActivity(), ok ? "Сохранено в Загрузки" : "Не удалось сохранить", android.widget.Toast.LENGTH_SHORT).show();
+        });
+        builder.setNegativeButton("Закрыть", null);
+        showDialog(builder.create());
+    }
+
     @Override
     public boolean onBackPressed(boolean invoked) {
         if (!selectedItems.isEmpty()) {
@@ -674,6 +695,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             proxyEndRow = -1;
         }
         proxyAddRow = rowCount++;
+        veloraLogRow = rowCount++;
         proxyShadowRow = rowCount++;
         if (proxyList.size() >= 10) {
             deleteAllRow = rowCount++;
@@ -857,7 +879,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     TextSettingsCell textCell = (TextSettingsCell) holder.itemView;
                     ThemeBind.textColor(textCell.getTextView(), Theme.key_windowBackgroundWhiteBlackText);
                     if (position == proxyAddRow) {
-                        textCell.setText(getString(R.string.AddProxy), deleteAllRow != -1);
+                        textCell.setText(getString(R.string.AddProxy), true);
+                    } else if (position == veloraLogRow) {
+                        textCell.setText("Журнал встроенного прокси", deleteAllRow != -1);
                     } else if (position == deleteAllRow) {
                         ThemeBind.textColor(textCell.getTextView(), Theme.key_text_RedRegular);
                         textCell.setText(getString(R.string.DeleteAllProxies), false);
@@ -955,7 +979,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
+            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == veloraLogRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
         }
 
         @Override
@@ -1026,7 +1050,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         public int getItemViewType(int position) {
             if (position == useProxyShadowRow || position == proxyShadowRow) {
                 return VIEW_TYPE_SHADOW;
-            } else if (position == proxyAddRow || position == deleteAllRow) {
+            } else if (position == proxyAddRow || position == veloraLogRow || position == deleteAllRow) {
                 return VIEW_TYPE_TEXT_SETTING;
             } else if (position == useProxyRow || position == rotationRow) {
                 return VIEW_TYPE_TEXT_CHECK;
