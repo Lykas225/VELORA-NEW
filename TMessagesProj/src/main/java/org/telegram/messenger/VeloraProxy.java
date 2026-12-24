@@ -99,6 +99,8 @@ public final class VeloraProxy {
                 }
                 return localPort > 0;
             }
+            // Revalidate the persisted port before every restart; another local app may have taken it.
+            localPort = 0;
             final int listenPort = port();
             final String error = NativeProxy.nativeStart(
                     "--default-domains --cf-balance --quiet --host " + HOST + " --link-ip " + HOST
