@@ -181,8 +181,8 @@ public final class VeloraProxy {
         }
         try {
             String text = redact(line);
-            if (text.length() > 400) {
-                text = text.substring(0, 400);
+            if (text.length() > 900) {
+                text = text.substring(0, 900);
             }
             FileLog.d("VELORA: " + text);
             final File dir = filesDir();

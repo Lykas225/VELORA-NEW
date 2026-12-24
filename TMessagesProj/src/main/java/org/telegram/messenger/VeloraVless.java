@@ -246,16 +246,16 @@ public class VeloraVless {
     // ------------------------------------------------------------------ xray config
 
     static String buildConfig(Server s, String address, int localPort) throws Exception {
-        final JSONObject user = new JSONObject()
-                .put("id", s.uuid)
-                .put("encryption", "none");
-        if (!s.flow.isEmpty()) {
-            user.put("flow", s.flow);
-        }
-        final JSONObject vnext = new JSONObject()
+        // Xray 26.x: VLESS outbound uses a flat "settings" object (the nested "vnext" form was removed).
+        final JSONObject vlessSettings = new JSONObject()
                 .put("address", address)
                 .put("port", s.port)
-                .put("users", new JSONArray().put(user));
+                .put("id", s.uuid)
+                .put("encryption", "none")
+                .put("level", 0);
+        if (!s.flow.isEmpty()) {
+            vlessSettings.put("flow", s.flow);
+        }
 
         final JSONObject stream = new JSONObject().put("network", s.network).put("security", s.security);
         final String serverName = s.sni.isEmpty() ? s.host : s.sni;
@@ -269,8 +269,7 @@ public class VeloraVless {
         } else if (s.security.equals("tls")) {
             stream.put("tlsSettings", new JSONObject()
                     .put("serverName", serverName)
-                    .put("fingerprint", s.fingerprint)
-                    .put("allowInsecure", false));
+                    .put("fingerprint", s.fingerprint));
         }
         if (s.network.equals("ws")) {
             final JSONObject ws = new JSONObject().put("path", s.path.isEmpty() ? "/" : s.path);
@@ -292,7 +291,7 @@ public class VeloraVless {
         final JSONObject proxy = new JSONObject()
                 .put("tag", "proxy")
                 .put("protocol", "vless")
-                .put("settings", new JSONObject().put("vnext", new JSONArray().put(vnext)))
+                .put("settings", vlessSettings)
                 .put("streamSettings", stream);
         final JSONObject direct = new JSONObject().put("tag", "direct").put("protocol", "freedom");
 
