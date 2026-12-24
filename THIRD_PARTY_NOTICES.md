@@ -9,3 +9,7 @@ https://github.com/Flowseal/tg-ws-proxy (MIT).
 ## Telegram for Android (GPL v2 or later)
 This app is a fork of https://github.com/DrKLO/Telegram. Source is published under the same license
 in this repository. VELORA is not affiliated with Telegram.
+
+## AndroidLibXrayLite / Xray-core (LGPL-3.0 / MPL-2.0)
+Embedded as `libv2ray.aar` (downloaded and checksum-verified by `tools/fetch-xray.sh`) to provide the optional VLESS tunnel.
+https://github.com/2dust/AndroidLibXrayLite , https://github.com/XTLS/Xray-core

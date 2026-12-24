@@ -46,6 +46,9 @@ configurations.all {
 }
 
 dependencies {
+    // Xray core (VLESS/Reality), fetched in CI by tools/fetch-xray.sh; not committed (large binary).
+    // compile-only here: a library module cannot bundle a local AAR, the app module packages it.
+    compileOnly files('libs/libv2ray.aar')
     testImplementation 'junit:junit:4.13.2'
     implementation 'androidx.core:core:1.16.0'
     // Used directly (MutableIntList etc.). Since AGP 9 the compile classpath is no longer aligned
@@ -156,7 +159,7 @@ android {
     }
 
     defaultConfig {
-        minSdk 23
+        minSdk 24
 
         // Telegram API credentials come from CI secrets (env) or gradle properties, never from git.
         // Optional list of default proxies (tg://proxy?... or https://t.me/proxy?... links, space/comma separated).

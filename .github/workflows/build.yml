@@ -130,6 +130,12 @@ jobs:
         shell: bash
         run: ./tools/build-tgws-native.sh
 
+      - name: Fetch Xray core (libv2ray)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: ./tools/fetch-xray.sh
+
       - name: Restore signing keystore
         shell: bash
         env:

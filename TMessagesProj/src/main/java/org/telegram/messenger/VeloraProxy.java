@@ -157,6 +157,8 @@ public final class VeloraProxy {
 
     private static String redact(String line) {
         String out = line.replaceAll("(?i)secret=[0-9a-f]+", "secret=***");
+        out = out.replaceAll("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", "***uuid***");
+        out = out.replaceAll("[A-Za-z0-9_-]{43}", "***key***");
         try {
             final String secret = prefsOrNull() == null ? null : prefsOrNull().getString(PREF_SECRET, null);
             if (secret != null && secret.length() == 32) {

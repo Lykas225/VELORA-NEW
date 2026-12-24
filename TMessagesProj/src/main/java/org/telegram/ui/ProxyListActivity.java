@@ -55,6 +55,7 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.SimpleActionBarMenu;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.BackDrawable;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -100,6 +101,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     @Keep
     private int proxyAddRow;
     private int veloraLogRow;
+    private int veloraVlessRow;
     private int proxyShadowRow;
     private int rotationRow;
     private int rotationTimeoutRow;
@@ -491,6 +493,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 ConnectionsManager.setProxySettings(useProxySettings, SharedConfig.currentProxy.settings);
             } else if (position == proxyAddRow) {
                 presentFragment(new ProxySettingsActivity());
+            } else if (position == veloraVlessRow) {
+                showVeloraVlessMenu();
             } else if (position == veloraLogRow) {
                 showVeloraLog();
             } else if (position == deleteAllRow) {
@@ -603,6 +607,72 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         return fragmentView;
     }
 
+    private void showVeloraVlessMenu() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final boolean configured = org.telegram.messenger.VeloraVless.isConfigured();
+        final java.util.ArrayList<CharSequence> items = new java.util.ArrayList<>();
+        items.add(configured ? "Заменить: вставить ссылку из буфера" : "Вставить ссылку vless:// или JSON из буфера");
+        items.add("Сканировать QR-код");
+        if (configured) {
+            items.add("Удалить туннель");
+        }
+        final BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity());
+        builder.setTitle("VLESS-туннель: " + org.telegram.messenger.VeloraVless.describe());
+        builder.setItems(items.toArray(new CharSequence[0]), (dialog, which) -> {
+            if (which == 0) {
+                importVlessFromClipboard();
+            } else if (which == 1) {
+                CameraScanActivity.showAsSheet(ProxyListActivity.this, false, CameraScanActivity.TYPE_QR, new CameraScanActivity.CameraScanActivityDelegate() {
+                    @Override
+                    public void didFindQr(String text) {
+                        importVless(text);
+                    }
+
+                    @Override
+                    public String getSubtitleText() {
+                        return "Наведите камеру на QR-код со ссылкой vless://";
+                    }
+                });
+            } else if (which == 2) {
+                org.telegram.messenger.VeloraVless.remove();
+                updateRows(true);
+            }
+        });
+        showDialog(builder.create());
+    }
+
+    private void importVlessFromClipboard() {
+        try {
+            final android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getParentActivity().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            final android.content.ClipData data = clipboard == null ? null : clipboard.getPrimaryClip();
+            if (data == null || data.getItemCount() == 0) {
+                android.widget.Toast.makeText(getParentActivity(), "Буфер обмена пуст", android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            importVless(String.valueOf(data.getItemAt(0).coerceToText(getParentActivity())));
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private void importVless(String text) {
+        final String error = org.telegram.messenger.VeloraVless.importConfig(text, (success, message) -> {
+            if (getParentActivity() != null) {
+                android.widget.Toast.makeText(getParentActivity(), message, android.widget.Toast.LENGTH_LONG).show();
+            }
+            if (listAdapter != null) {
+                updateRows(true);
+            }
+        });
+        if (error != null && getParentActivity() != null) {
+            android.widget.Toast.makeText(getParentActivity(), error, android.widget.Toast.LENGTH_LONG).show();
+        } else if (getParentActivity() != null) {
+            android.widget.Toast.makeText(getParentActivity(), "Конфигурация принята, подключаю…", android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void showVeloraLog() {
         if (getParentActivity() == null) {
             return;
@@ -695,6 +765,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             proxyEndRow = -1;
         }
         proxyAddRow = rowCount++;
+        veloraVlessRow = rowCount++;
         veloraLogRow = rowCount++;
         proxyShadowRow = rowCount++;
         if (proxyList.size() >= 10) {
@@ -880,6 +951,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     ThemeBind.textColor(textCell.getTextView(), Theme.key_windowBackgroundWhiteBlackText);
                     if (position == proxyAddRow) {
                         textCell.setText(getString(R.string.AddProxy), true);
+                    } else if (position == veloraVlessRow) {
+                        textCell.setTextAndValue("VLESS-туннель (Reality)", org.telegram.messenger.VeloraVless.describe(), true);
                     } else if (position == veloraLogRow) {
                         textCell.setText("Журнал встроенного прокси", deleteAllRow != -1);
                     } else if (position == deleteAllRow) {
@@ -979,7 +1052,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == veloraLogRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
+            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == veloraVlessRow || position == veloraLogRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
         }
 
         @Override
@@ -1050,7 +1123,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         public int getItemViewType(int position) {
             if (position == useProxyShadowRow || position == proxyShadowRow) {
                 return VIEW_TYPE_SHADOW;
-            } else if (position == proxyAddRow || position == veloraLogRow || position == deleteAllRow) {
+            } else if (position == proxyAddRow || position == veloraVlessRow || position == veloraLogRow || position == deleteAllRow) {
                 return VIEW_TYPE_TEXT_SETTING;
             } else if (position == useProxyRow || position == rotationRow) {
                 return VIEW_TYPE_TEXT_CHECK;

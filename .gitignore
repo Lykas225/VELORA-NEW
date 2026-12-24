@@ -21,3 +21,4 @@ TMessagesProj/jni/ffmpeg/build_android
 keystore.properties
 TMessagesProj_App/src/main/jniLibs/
 third_party/tg-ws-proxy-rs/target/
+TMessagesProj/libs/

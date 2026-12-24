@@ -1,0 +1,468 @@
+package org.telegram.messenger;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.util.Base64;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.security.SecureRandom;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import libv2ray.CoreCallbackHandler;
+import libv2ray.CoreController;
+import libv2ray.Libv2ray;
+
+/**
+ * Embedded VLESS client (Xray core, libv2ray). It runs only inside this app and exposes a local
+ * SOCKS5 endpoint (127.0.0.1:PORT, TCP + UDP) that Telegram uses as an ordinary proxy entry.
+ * The user's server link is imported at runtime (paste or QR) and stored only on the device.
+ */
+public class VeloraVless {
+
+    public static final String HOST = "127.0.0.1";
+    private static final int DEFAULT_PORT = 14438;
+    private static final String PREF_LINK = "velora_vless_link";
+    private static final String PREF_PORT = "velora_vless_port";
+    private static final String PREF_IP = "velora_vless_ip";
+    private static final String PREF_XUDP_KEY = "velora_xudp_key";
+
+    private static CoreController controller;
+    private static int activePort;
+    private static boolean envReady;
+
+    public interface Callback {
+        void onFinished(boolean success, String message);
+    }
+
+    /** Parsed server description, enough for VLESS over tcp / ws / grpc with none / tls / reality. */
+    static final class Server {
+        String host;
+        int port = 443;
+        String uuid;
+        String flow = "";
+        String network = "tcp";
+        String security = "none";
+        String sni = "";
+        String fingerprint = "chrome";
+        String publicKey = "";
+        String shortId = "";
+        String spiderX = "";
+        String path = "";
+        String hostHeader = "";
+        String serviceName = "";
+        String label = "";
+    }
+
+    private static final CoreCallbackHandler HANDLER = new CoreCallbackHandler() {
+        @Override
+        public long startup() {
+            VeloraProxy.log("vless: core startup");
+            return 0;
+        }
+
+        @Override
+        public long shutdown() {
+            VeloraProxy.log("vless: core shutdown");
+            return 0;
+        }
+
+        @Override
+        public long onEmitStatus(long code, String message) {
+            VeloraProxy.log("vless: status " + code + " " + message);
+            return 0;
+        }
+    };
+
+    private static SharedPreferences prefs() {
+        return ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+    }
+
+    public static boolean isConfigured() {
+        return prefs().getString(PREF_LINK, null) != null;
+    }
+
+    public static synchronized int port() {
+        return activePort;
+    }
+
+    /** Short, non-secret description for the UI. */
+    public static String describe() {
+        try {
+            final String raw = prefs().getString(PREF_LINK, null);
+            if (raw == null) {
+                return "не настроен";
+            }
+            final Server s = parse(raw);
+            return (s.label.isEmpty() ? "сервер " + s.host : s.label) + " · " + s.security + "/" + s.network;
+        } catch (Throwable e) {
+            return "сохранён";
+        }
+    }
+
+    // ------------------------------------------------------------------ parsing
+
+    private static final Pattern VLESS = Pattern.compile("vless://\\S+");
+
+    static Server parse(String raw) {
+        if (raw == null) {
+            throw new IllegalArgumentException("Пусто");
+        }
+        final String text = raw.trim();
+        final Matcher m = VLESS.matcher(text);
+        if (m.find()) {
+            return parseLink(m.group());
+        }
+        if (text.startsWith("{")) {
+            return parseSingBox(text);
+        }
+        throw new IllegalArgumentException("Нужна ссылка vless:// или JSON с VLESS-сервером");
+    }
+
+    private static String q(Uri uri, String name) {
+        final String v = uri.getQueryParameter(name);
+        return v == null ? "" : v;
+    }
+
+    private static Server parseLink(String link) {
+        final Uri uri = Uri.parse(link);
+        final Server s = new Server();
+        s.uuid = uri.getUserInfo();
+        s.host = uri.getHost();
+        s.port = uri.getPort() > 0 ? uri.getPort() : 443;
+        s.label = uri.getFragment() == null ? "" : Uri.decode(uri.getFragment());
+        if (s.uuid == null || s.uuid.isEmpty() || s.host == null || s.host.isEmpty()) {
+            throw new IllegalArgumentException("В ссылке нет адреса сервера или идентификатора");
+        }
+        final String type = q(uri, "type");
+        s.network = type.isEmpty() ? "tcp" : type;
+        final String security = q(uri, "security");
+        s.security = security.isEmpty() ? "none" : security;
+        s.flow = q(uri, "flow");
+        s.sni = q(uri, "sni");
+        final String fp = q(uri, "fp");
+        s.fingerprint = fp.isEmpty() ? "chrome" : fp;
+        s.publicKey = q(uri, "pbk");
+        s.shortId = q(uri, "sid");
+        s.spiderX = q(uri, "spx");
+        s.path = q(uri, "path");
+        s.hostHeader = q(uri, "host");
+        s.serviceName = q(uri, "serviceName");
+        validate(s);
+        return s;
+    }
+
+    private static Server parseSingBox(String json) {
+        try {
+            final JSONObject root = new JSONObject(json);
+            JSONObject outbound = null;
+            final JSONArray outbounds = root.optJSONArray("outbounds");
+            if (outbounds != null) {
+                for (int i = 0; i < outbounds.length(); i++) {
+                    final JSONObject o = outbounds.getJSONObject(i);
+                    if ("vless".equals(o.optString("type"))) {
+                        outbound = o;
+                        break;
+                    }
+                }
+            } else if ("vless".equals(root.optString("type"))) {
+                outbound = root;
+            }
+            if (outbound == null) {
+                throw new IllegalArgumentException("В JSON не найден VLESS-сервер");
+            }
+            final Server s = new Server();
+            s.host = outbound.optString("server");
+            s.port = outbound.optInt("server_port", 443);
+            s.uuid = outbound.optString("uuid");
+            s.flow = outbound.optString("flow");
+            s.label = outbound.optString("tag");
+            final JSONObject tls = outbound.optJSONObject("tls");
+            if (tls != null && tls.optBoolean("enabled", false)) {
+                s.security = "tls";
+                s.sni = tls.optString("server_name");
+                final JSONObject utls = tls.optJSONObject("utls");
+                if (utls != null && utls.optBoolean("enabled", true)) {
+                    final String fp = utls.optString("fingerprint");
+                    if (!fp.isEmpty()) {
+                        s.fingerprint = fp;
+                    }
+                }
+                final JSONObject reality = tls.optJSONObject("reality");
+                if (reality != null && reality.optBoolean("enabled", false)) {
+                    s.security = "reality";
+                    s.publicKey = reality.optString("public_key");
+                    s.shortId = reality.optString("short_id");
+                }
+            }
+            final JSONObject transport = outbound.optJSONObject("transport");
+            if (transport != null) {
+                final String type = transport.optString("type");
+                if ("ws".equals(type)) {
+                    s.network = "ws";
+                    s.path = transport.optString("path");
+                    final JSONObject headers = transport.optJSONObject("headers");
+                    if (headers != null) {
+                        s.hostHeader = headers.optString("Host");
+                    }
+                } else if ("grpc".equals(type)) {
+                    s.network = "grpc";
+                    s.serviceName = transport.optString("service_name");
+                }
+            }
+            validate(s);
+            return s;
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalArgumentException("Не удалось разобрать JSON");
+        }
+    }
+
+    private static void validate(Server s) {
+        if (s.host == null || s.host.isEmpty() || s.uuid == null || s.uuid.isEmpty()) {
+            throw new IllegalArgumentException("В конфигурации нет адреса сервера или идентификатора");
+        }
+        if (!(s.network.equals("tcp") || s.network.equals("ws") || s.network.equals("grpc"))) {
+            throw new IllegalArgumentException("Транспорт " + s.network + " пока не поддерживается (нужен tcp, ws или grpc)");
+        }
+        if (!(s.security.equals("none") || s.security.equals("tls") || s.security.equals("reality"))) {
+            throw new IllegalArgumentException("Защита " + s.security + " не поддерживается");
+        }
+        if (s.security.equals("reality") && (s.publicKey.isEmpty() || s.sni.isEmpty())) {
+            throw new IllegalArgumentException("Для Reality нужны sni и публичный ключ (pbk)");
+        }
+    }
+
+    // ------------------------------------------------------------------ xray config
+
+    static String buildConfig(Server s, String address, int localPort) throws Exception {
+        final JSONObject user = new JSONObject()
+                .put("id", s.uuid)
+                .put("encryption", "none");
+        if (!s.flow.isEmpty()) {
+            user.put("flow", s.flow);
+        }
+        final JSONObject vnext = new JSONObject()
+                .put("address", address)
+                .put("port", s.port)
+                .put("users", new JSONArray().put(user));
+
+        final JSONObject stream = new JSONObject().put("network", s.network).put("security", s.security);
+        final String serverName = s.sni.isEmpty() ? s.host : s.sni;
+        if (s.security.equals("reality")) {
+            stream.put("realitySettings", new JSONObject()
+                    .put("serverName", serverName)
+                    .put("fingerprint", s.fingerprint)
+                    .put("publicKey", s.publicKey)
+                    .put("shortId", s.shortId)
+                    .put("spiderX", s.spiderX));
+        } else if (s.security.equals("tls")) {
+            stream.put("tlsSettings", new JSONObject()
+                    .put("serverName", serverName)
+                    .put("fingerprint", s.fingerprint)
+                    .put("allowInsecure", false));
+        }
+        if (s.network.equals("ws")) {
+            final JSONObject ws = new JSONObject().put("path", s.path.isEmpty() ? "/" : s.path);
+            if (!s.hostHeader.isEmpty()) {
+                ws.put("headers", new JSONObject().put("Host", s.hostHeader));
+            }
+            stream.put("wsSettings", ws);
+        } else if (s.network.equals("grpc")) {
+            stream.put("grpcSettings", new JSONObject().put("serviceName", s.serviceName));
+        }
+
+        final JSONObject inbound = new JSONObject()
+                .put("tag", "socks-in")
+                .put("listen", HOST)
+                .put("port", localPort)
+                .put("protocol", "socks")
+                .put("settings", new JSONObject().put("auth", "noauth").put("udp", true).put("ip", HOST));
+
+        final JSONObject proxy = new JSONObject()
+                .put("tag", "proxy")
+                .put("protocol", "vless")
+                .put("settings", new JSONObject().put("vnext", new JSONArray().put(vnext)))
+                .put("streamSettings", stream);
+        final JSONObject direct = new JSONObject().put("tag", "direct").put("protocol", "freedom");
+
+        return new JSONObject()
+                .put("log", new JSONObject().put("loglevel", "warning"))
+                .put("inbounds", new JSONArray().put(inbound))
+                .put("outbounds", new JSONArray().put(proxy).put(direct))
+                .toString();
+    }
+
+    // ------------------------------------------------------------------ lifecycle
+
+    private static boolean isPortFree(int port) {
+        try (ServerSocket socket = new ServerSocket(port, 1, InetAddress.getByName(HOST))) {
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    private static int choosePort() throws Exception {
+        final int saved = prefs().getInt(PREF_PORT, 0);
+        if (saved > 0 && isPortFree(saved)) {
+            return saved;
+        }
+        if (isPortFree(DEFAULT_PORT)) {
+            return DEFAULT_PORT;
+        }
+        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getByName(HOST))) {
+            return socket.getLocalPort();
+        }
+    }
+
+    private static String resolve(String host) {
+        // The Go resolver inside the core has no system DNS on Android, so give it an IP.
+        try {
+            final InetAddress[] all = InetAddress.getAllByName(host);
+            for (InetAddress a : all) {
+                if (a instanceof Inet4Address) {
+                    prefs().edit().putString(PREF_IP, a.getHostAddress()).apply();
+                    return a.getHostAddress();
+                }
+            }
+            if (all.length > 0) {
+                prefs().edit().putString(PREF_IP, all[0].getHostAddress()).apply();
+                return all[0].getHostAddress();
+            }
+        } catch (Throwable e) {
+            VeloraProxy.log("vless: dns failed for server, using cached address: " + e);
+        }
+        final String cached = prefs().getString(PREF_IP, null);
+        return cached != null ? cached : host;
+    }
+
+    private static void initEnv() {
+        if (envReady) {
+            return;
+        }
+        final SharedPreferences preferences = prefs();
+        String key = preferences.getString(PREF_XUDP_KEY, null);
+        if (key == null) {
+            final byte[] bytes = new byte[32];
+            new SecureRandom().nextBytes(bytes);
+            key = Base64.encodeToString(bytes, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP);
+            preferences.edit().putString(PREF_XUDP_KEY, key).apply();
+        }
+        final Context context = ApplicationLoader.applicationContext;
+        final File dir = new File(context.getFilesDir(), "xray");
+        dir.mkdirs();
+        Libv2ray.initCoreEnv(dir.getAbsolutePath(), key);
+        envReady = true;
+    }
+
+    /** Starts (or restarts) the tunnel from the stored link. Blocking: call from a background thread. */
+    public static synchronized boolean start() {
+        try {
+            final String raw = prefs().getString(PREF_LINK, null);
+            if (raw == null) {
+                return false;
+            }
+            stopInternal();
+            final Server server = parse(raw);
+            final int port = choosePort();
+            final String address = resolve(server.host);
+            final String config = buildConfig(server, address, port);
+            initEnv();
+            controller = Libv2ray.newCoreController(HANDLER);
+            controller.startLoop(config);
+            activePort = port;
+            prefs().edit().putInt(PREF_PORT, port).apply();
+            VeloraProxy.log("vless: tunnel up on " + HOST + ":" + port + " (" + server.security + "/" + server.network + ")");
+            return true;
+        } catch (Throwable e) {
+            VeloraProxy.log("vless: start FAILED: " + e);
+            controller = null;
+            activePort = 0;
+            return false;
+        }
+    }
+
+    private static void stopInternal() {
+        try {
+            if (controller != null) {
+                controller.stopLoop();
+            }
+        } catch (Throwable e) {
+            VeloraProxy.log("vless: stop failed: " + e);
+        }
+        controller = null;
+        activePort = 0;
+    }
+
+    /** Called early at app start: brings the tunnel up in the background if a link is stored. */
+    public static void autoStart() {
+        try {
+            if (!isConfigured()) {
+                return;
+            }
+            final int savedPort = prefs().getInt(PREF_PORT, 0);
+            if (savedPort > 0) {
+                // Keep the proxy entry pointing at the last known port right away.
+                SharedConfig.syncVlessProxy(savedPort, savedPort, false);
+            }
+            new Thread(() -> {
+                final boolean ok = start();
+                if (ok) {
+                    final int port = port();
+                    AndroidUtilities.runOnUIThread(() -> SharedConfig.syncVlessProxy(savedPort, port, false));
+                }
+            }, "velora-vless-start").start();
+        } catch (Throwable e) {
+            VeloraProxy.log("vless: autoStart failed: " + e);
+        }
+    }
+
+    /** Validates and stores a link/JSON, starts the tunnel and selects its proxy entry. */
+    public static String importConfig(String raw, Callback callback) {
+        final Server server;
+        try {
+            server = parse(raw);
+        } catch (IllegalArgumentException e) {
+            return e.getMessage();
+        } catch (Throwable e) {
+            return "Не удалось разобрать конфигурацию";
+        }
+        final int oldPort = prefs().getInt(PREF_PORT, 0);
+        prefs().edit().putString(PREF_LINK, raw.trim()).putString(PREF_IP, "").apply();
+        new Thread(() -> {
+            final boolean ok = start();
+            AndroidUtilities.runOnUIThread(() -> {
+                if (ok) {
+                    final SharedConfig.ProxyInfo info = SharedConfig.syncVlessProxy(oldPort, port(), true);
+                    if (info != null) {
+                        ConnectionsManager.setProxySettings(true, info.settings);
+                    }
+                }
+                if (callback != null) {
+                    callback.onFinished(ok, ok ? "Туннель запущен: " + describe() : "Не удалось запустить туннель, подробности в журнале");
+                }
+            });
+        }, "velora-vless-import").start();
+        return null;
+    }
+
+    /** Stops the tunnel and forgets the stored link. */
+    public static void remove() {
+        final int port = prefs().getInt(PREF_PORT, 0);
+        synchronized (VeloraVless.class) {
+            stopInternal();
+        }
+        prefs().edit().remove(PREF_LINK).remove(PREF_PORT).remove(PREF_IP).apply();
+        SharedConfig.removeVlessProxy(port);
+    }
+}

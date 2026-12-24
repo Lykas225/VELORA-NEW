@@ -1551,6 +1551,84 @@ public class SharedConfig {
                 && VeloraProxy.clientSecret().equals(settings.getSecret());
     }
 
+    private static boolean isVlessEntry(ProxySettings s, int a, int b) {
+        return s.getType() == ProxySettings.Type.SOCKS5 && VeloraVless.HOST.equals(s.getAddress())
+                && (s.getPort() == a || s.getPort() == b);
+    }
+
+    /**
+     * Keeps exactly one SOCKS5 entry for the embedded VLESS tunnel (127.0.0.1:port) and optionally
+     * makes it the active proxy. Returns the entry.
+     */
+    public static ProxyInfo syncVlessProxy(int oldPort, int newPort, boolean select) {
+        try {
+            loadProxyList();
+            ProxyInfo target = null;
+            for (ProxyInfo p : new ArrayList<>(proxyList)) {
+                if (isVlessEntry(p.settings, oldPort, newPort)) {
+                    if (target == null) {
+                        target = p;
+                    } else {
+                        proxyList.remove(p);
+                    }
+                }
+            }
+            final ProxySettings settings = ProxySettings.builder()
+                    .setType(ProxySettings.Type.SOCKS5)
+                    .setAddress(VeloraVless.HOST)
+                    .setPort(newPort)
+                    .setUser("")
+                    .setPassword("")
+                    .setSecret("")
+                    .build();
+            if (target == null) {
+                target = new ProxyInfo(settings);
+                proxyList.add(0, target);
+            } else {
+                target.settings = settings;
+            }
+            if (select || currentProxy == target) {
+                currentProxy = target;
+                final SharedPreferences.Editor editor = ApplicationLoader.applicationContext
+                        .getSharedPreferences("mainconfig", Activity.MODE_PRIVATE).edit();
+                settings.toSharedPreferences(editor);
+                if (select) {
+                    editor.putBoolean("proxy_enabled", true);
+                }
+                editor.apply();
+            }
+            saveProxyList();
+            return target;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return null;
+        }
+    }
+
+    public static void removeVlessProxy(int port) {
+        try {
+            loadProxyList();
+            boolean changed = false;
+            for (ProxyInfo p : new ArrayList<>(proxyList)) {
+                if (isVlessEntry(p.settings, port, port)) {
+                    if (currentProxy == p) {
+                        currentProxy = null;
+                        ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE)
+                                .edit().putBoolean("proxy_enabled", false).apply();
+                        ConnectionsManager.setProxySettings(false, p.settings);
+                    }
+                    proxyList.remove(p);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                saveProxyList();
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
     private static ProxyInfo parseProxyLink(String link) {
         try {
             final Uri uri = Uri.parse(link.trim());

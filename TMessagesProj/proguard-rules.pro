@@ -99,3 +99,7 @@
 #-dontobfuscate
 # tg-ws-proxy-rs JNI: the native library looks this class and its methods up by name
 -keep class io.github.valnesfjord.tgwsproxyrs.NativeProxy { *; }
+
+# Xray core (gomobile): Go calls into these classes by name
+-keep class libv2ray.** { *; }
+-keep class go.** { *; }

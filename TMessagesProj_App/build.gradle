@@ -16,6 +16,7 @@ configurations.all {
 }
 
 dependencies {
+    implementation files('../TMessagesProj/libs/libv2ray.aar')
     implementation project(':TMessagesProj')
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
@@ -144,7 +145,7 @@ android {
     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
 
     defaultConfig {
-        minSdk 23
+        minSdk 24
         targetSdk 36
         versionName APP_VERSION_NAME
         ndkVersion "27.2.12479018"
