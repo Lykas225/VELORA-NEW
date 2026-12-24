@@ -61,6 +61,13 @@ jobs:
           sudo apt-get clean || true
           df -h / | tail -1
 
+      - name: Add swap
+        shell: bash
+        run: |
+          sudo fallocate -l 6G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile || true
+          free -m
+          df -h / | tail -1
+
       - name: Checkout source and all submodules
         id: checkout
         uses: actions/checkout@v4
@@ -131,12 +138,20 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > TMessagesProj/config/release.keystore
           test -s TMessagesProj/config/release.keystore
 
+      - name: Start build monitor
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          setsid nohup ./tools/ci-monitor.sh > /tmp/ci-monitor.out 2>&1 &
+          sleep 1; echo started
+
       - name: Build APK
         shell: bash
         run: |
           chmod +x ./gradlew
           if [ "$VARIANT" = "debug" ]; then TASK=assembleAfatDebug; else TASK=assembleAfatRelease; fi
-          ./gradlew --no-daemon --stacktrace ":TMessagesProj_App:$TASK" 2>&1 | tee build.log
+          ./gradlew --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m" ":TMessagesProj_App:$TASK" 2>&1 | tee build.log
 
       - name: Publish failure log to ci-logs branch
         if: failure() && steps.checkout.outcome == 'success'
