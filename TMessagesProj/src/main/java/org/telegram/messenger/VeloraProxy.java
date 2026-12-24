@@ -90,9 +90,6 @@ public final class VeloraProxy {
 
     /** Starts the embedded native listener once per process. */
     public static synchronized boolean start() {
-        if (started) {
-            return true;
-        }
         try {
             if (!NativeProxy.load()) {
                 return false;
@@ -101,9 +98,10 @@ public final class VeloraProxy {
                 if (localPort == 0) {
                     localPort = prefs().getInt(PREF_PORT, 0);
                 }
-                started = true;
-                return localPort > 0;
+                started = localPort > 0;
+                return started;
             }
+            started = false;
 
             final int listenPort = port();
             final String error = NativeProxy.nativeStart(
