@@ -1472,10 +1472,12 @@ public class SharedConfig {
 
     /**
      * Starts the bundled local proxy and, on first launch only, adds it to the proxy list
-     * and makes it the active proxy. A proxy the user later deletes does not come back.
+     * and makes it the active proxy when the user has not already selected another proxy.
+     * A proxy the user later deletes does not come back.
      */
     public static void seedBuiltinProxy() {
         try {
+            loadProxyList();
             if (!VeloraProxy.start()) {
                 return;
             }
@@ -1483,11 +1485,10 @@ public class SharedConfig {
             if (preferences.getBoolean("velora_builtin_seeded", false)) {
                 return;
             }
-            loadProxyList();
             final ProxySettings settings = ProxySettings.builder()
                     .setType(ProxySettings.Type.MTPROTO)
                     .setAddress(VeloraProxy.HOST)
-                    .setPort(VeloraProxy.PORT)
+                    .setPort(VeloraProxy.port())
                     .setSecret(VeloraProxy.clientSecret())
                     .setUser("")
                     .setPassword("")
@@ -1496,17 +1497,21 @@ public class SharedConfig {
                 FileLog.e("VELORA built-in proxy settings are invalid");
                 return;
             }
+            final boolean activate = currentProxy == null;
             final ProxyInfo info = new ProxyInfo(settings);
             proxyList.add(0, info);
             final SharedPreferences.Editor editor = preferences.edit();
             editor.putBoolean("velora_builtin_seeded", true);
-            if (currentProxy == null) {
+            if (activate) {
                 currentProxy = info;
                 settings.toSharedPreferences(editor);
                 editor.putBoolean("proxy_enabled", true);
             }
             editor.apply();
             saveProxyList();
+            if (activate) {
+                ConnectionsManager.setProxySettings(true, settings);
+            }
         } catch (Throwable e) {
             FileLog.e(e);
         }
