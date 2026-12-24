@@ -187,3 +187,24 @@ jobs:
           path: TMessagesProj_App/build/outputs/apk/afat/${{ env.VARIANT }}/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Report on the built APK
+        if: success()
+        shell: bash
+        run: |
+          APK="$(ls TMessagesProj_App/build/outputs/apk/afat/${VARIANT}/*.apk | head -1)"
+          cp "$APK" "VELORA-${VARIANT}-${GITHUB_RUN_NUMBER}.apk"
+          ./tools/apk-report.sh "$APK" > apk-report.txt 2>&1 || true
+          cat apk-report.txt
+
+      - name: Publish APK to a GitHub release
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${GITHUB_RUN_NUMBER}" \
+            "VELORA-${VARIANT}-${GITHUB_RUN_NUMBER}.apk" apk-report.txt \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "VELORA ${VARIANT} #${GITHUB_RUN_NUMBER} (${GITHUB_REF_NAME})" \
+            --notes "Signed ${VARIANT} build from ${GITHUB_SHA}."
