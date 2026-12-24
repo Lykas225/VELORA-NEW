@@ -24,7 +24,6 @@ public final class VeloraProxy {
     private static final String PREF_SECRET = "velora_local_proxy_secret";
     private static final String PREF_PORT = "velora_local_proxy_port";
 
-    private static boolean started;
     private static int localPort;
 
     private VeloraProxy() {
@@ -98,11 +97,8 @@ public final class VeloraProxy {
                 if (localPort == 0) {
                     localPort = prefs().getInt(PREF_PORT, 0);
                 }
-                started = localPort > 0;
-                return started;
+                return localPort > 0;
             }
-            started = false;
-
             final int listenPort = port();
             final String error = NativeProxy.nativeStart(
                     "--default-domains --cf-balance --quiet --host " + HOST + " --link-ip " + HOST
@@ -111,7 +107,6 @@ public final class VeloraProxy {
                 FileLog.e("VeloraProxy start failed: " + error);
                 return false;
             }
-            started = true;
             return true;
         } catch (Throwable e) {
             FileLog.e(e);
