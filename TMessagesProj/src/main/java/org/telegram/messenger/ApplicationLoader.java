@@ -345,6 +345,10 @@ public class ApplicationLoader extends Application {
         } catch (UnsatisfiedLinkError error) {
             throw new RuntimeException("can't load native libraries " +  Build.CPU_ABI + " lookup folder " + NativeLoader.getAbiFolder());
         }
+
+        // Start the bundled Telegram WebSocket bridge after the native network engine is ready.
+        // On first launch it is added as the default proxy; later user proxy choices are preserved.
+        SharedConfig.seedBuiltinProxy();
         new ForegroundDetector(this) {
             @Override
             public void onActivityStarted(Activity activity) {
