@@ -102,13 +102,15 @@ public final class VeloraProxy {
             // Revalidate the persisted port before every restart; another local app may have taken it.
             localPort = 0;
             final int listenPort = port();
+            FileLog.d("VELORA local proxy: starting listener at " + HOST + ":" + listenPort);
             final String error = NativeProxy.nativeStart(
-                    "--default-domains --cf-balance --quiet --host " + HOST + " --link-ip " + HOST
+                    "--default-domains --cf-balance --host " + HOST + " --link-ip " + HOST
                             + " --port " + listenPort + " --secret " + secret());
             if (error != null) {
                 FileLog.e("VeloraProxy start failed: " + error);
                 return false;
             }
+            FileLog.d("VELORA local proxy: native start request accepted");
             return true;
         } catch (Throwable e) {
             FileLog.e(e);
@@ -120,12 +122,17 @@ public final class VeloraProxy {
     public static void onNativeListening() {
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
+                FileLog.d("VELORA local proxy: listener ready at " + HOST + ":" + port());
                 if (!SharedConfig.isProxyEnabled() || SharedConfig.currentProxy == null) {
+                    FileLog.e("VELORA local proxy is listening, but no active proxy entry is selected");
                     return;
                 }
                 final ProxySettings settings = SharedConfig.currentProxy.settings;
                 if (HOST.equals(settings.getAddress()) && settings.getPort() == port()) {
                     ConnectionsManager.setProxySettings(true, settings);
+                    FileLog.d("VELORA local proxy: Telegram proxy settings applied");
+                } else {
+                    FileLog.e("VELORA local proxy port does not match the selected proxy entry");
                 }
             } catch (Throwable e) {
                 FileLog.e(e);

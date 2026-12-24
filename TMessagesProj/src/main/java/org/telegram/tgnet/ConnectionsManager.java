@@ -46,6 +46,7 @@ import org.telegram.messenger.PushListenerController;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.StatsController;
 import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.VeloraProxy;
 import org.telegram.messenger.Utilities;
 import org.telegram.utils.proxy.WebProxyConnectionTester;
 import org.telegram.utils.proxy.WebProxyTransport;
@@ -719,6 +720,19 @@ public class ConnectionsManager extends BaseController {
         // Read at each account's first init, so a change takes effect after a restart.
         native_setRustEngine(currentAccount, isMtprotoEngineEnabled(currentAccount));
         native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
+
+        // The bundled proxy starts asynchronously while this account's native engine is initialized.
+        // Reapply its settings after native_init so an early listener callback cannot be lost.
+        if (preferences.getBoolean("proxy_enabled", false)
+                && proxySettings.isValid()
+                && proxySettings.getType() == ProxySettings.Type.MTPROTO
+                && VeloraProxy.HOST.equals(proxySettings.getAddress())
+                && VeloraProxy.clientSecret().equals(proxySettings.getSecret())) {
+            FileLog.d("VELORA embedded proxy re-applied after native engine initialization at "
+                    + proxySettings.getAddress() + ":" + proxySettings.getPort());
+            native_setProxySettings(currentAccount, proxySettings.getAddress(), proxySettings.getPort(),
+                    proxySettings.getUser(), proxySettings.getPassword(), proxySettings.getSecret());
+        }
         checkConnection();
     }
 
