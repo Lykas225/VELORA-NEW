@@ -376,9 +376,6 @@ public class ApplicationLoader extends Application {
 
         applicationHandler = new Handler(applicationContext.getMainLooper());
 
-        // Start the bundled Telegram WebSocket bridge after the app's main handler is ready.
-        // On first launch it is added as the default proxy; later user proxy choices are preserved.
-        SharedConfig.seedBuiltinProxy();
 
         AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);
 
