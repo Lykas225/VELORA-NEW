@@ -1539,9 +1539,6 @@ public class SharedConfig {
             if (changed || !seeded) {
                 saveProxyList();
             }
-            if (activate) {
-                ConnectionsManager.setProxySettings(true, settings);
-            }
         } catch (Throwable e) {
             FileLog.e(e);
         }
