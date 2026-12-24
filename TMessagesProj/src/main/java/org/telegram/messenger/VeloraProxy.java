@@ -2,6 +2,8 @@ package org.telegram.messenger;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -121,7 +123,7 @@ public final class VeloraProxy {
 
     /** Called by JNI only after the local listener is bound and ready for Telegram traffic. */
     public static void onNativeListening() {
-        AndroidUtilities.runOnUIThread(() -> {
+        new Handler(Looper.getMainLooper()).post(() -> {
             try {
                 if (!SharedConfig.isProxyEnabled() || SharedConfig.currentProxy == null) {
                     return;
