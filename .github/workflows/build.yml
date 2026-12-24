@@ -144,6 +144,13 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > TMessagesProj/config/release.keystore
           test -s TMessagesProj/config/release.keystore
 
+      - name: Fast Java compile check
+        shell: bash
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon -q -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m" \
+            :TMessagesProj:compileReleaseJavaWithJavac 2>&1 | tee build.log
+
       - name: Start build monitor
         shell: bash
         env:

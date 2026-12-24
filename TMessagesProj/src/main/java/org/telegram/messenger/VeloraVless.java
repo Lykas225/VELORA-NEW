@@ -8,6 +8,7 @@ import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.telegram.tgnet.ConnectionsManager;
 
 import java.io.File;
 import java.net.Inet4Address;
@@ -379,7 +380,7 @@ public class VeloraVless {
             final String config = buildConfig(server, address, port);
             initEnv();
             controller = Libv2ray.newCoreController(HANDLER);
-            controller.startLoop(config);
+            controller.startLoop(config, 0); // 0: no TUN, we expose a local SOCKS5 only
             activePort = port;
             prefs().edit().putInt(PREF_PORT, port).apply();
             VeloraProxy.log("vless: tunnel up on " + HOST + ":" + port + " (" + server.security + "/" + server.network + ")");
