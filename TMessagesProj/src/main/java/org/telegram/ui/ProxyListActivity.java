@@ -624,22 +624,59 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             if (which == 0) {
                 importVlessFromClipboard();
             } else if (which == 1) {
-                CameraScanActivity.showAsSheet(ProxyListActivity.this, false, CameraScanActivity.TYPE_QR, new CameraScanActivity.CameraScanActivityDelegate() {
-                    @Override
-                    public void didFindQr(String text) {
-                        importVless(text);
-                    }
-
-                    @Override
-                    public String getSubtitleText() {
-                        return "Наведите камеру на QR-код со ссылкой vless://";
-                    }
-                });
+                openVlessScanner();
             } else if (which == 2) {
                 org.telegram.messenger.VeloraVless.remove();
                 updateRows(true);
             }
         });
+        showDialog(builder.create());
+    }
+
+    private void openVlessScanner() {
+        final android.app.Activity activity = getParentActivity();
+        if (activity == null) {
+            return;
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 23
+                && activity.checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            activity.requestPermissions(new String[]{android.Manifest.permission.CAMERA}, ActionIntroActivity.CAMERA_PERMISSION_REQUEST_CODE);
+            return;
+        }
+        CameraScanActivity.showAsSheet(ProxyListActivity.this, false, CameraScanActivity.TYPE_QR, new CameraScanActivity.CameraScanActivityDelegate() {
+            @Override
+            public void didFindQr(String text) {
+                importVless(text);
+            }
+
+            @Override
+            public String getSubtitleText() {
+                return "Наведите камеру на QR-код со ссылкой vless://";
+            }
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResultFragment(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode != ActionIntroActivity.CAMERA_PERMISSION_REQUEST_CODE || getParentActivity() == null) {
+            return;
+        }
+        if (grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            openVlessScanner();
+            return;
+        }
+        final AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setMessage("Для сканирования QR-кода нужен доступ к камере. Разрешите его в настройках приложения.");
+        builder.setPositiveButton("Открыть настройки", (dialog, which) -> {
+            try {
+                final android.content.Intent intent = new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                intent.setData(android.net.Uri.parse("package:" + org.telegram.messenger.ApplicationLoader.applicationContext.getPackageName()));
+                getParentActivity().startActivity(intent);
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        });
+        builder.setNegativeButton("Отмена", null);
         showDialog(builder.create());
     }
 
