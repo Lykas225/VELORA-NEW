@@ -3,50 +3,90 @@ package org.telegram.messenger;
 import android.app.Activity;
 import android.content.SharedPreferences;
 
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.security.SecureRandom;
 
 import io.github.valnesfjord.tgwsproxyrs.NativeProxy;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.utils.proxy.ProxySettings;
 
 /**
- * Runs the bundled tg-ws-proxy-rs core inside the app and exposes it as a local MTProto proxy
- * (127.0.0.1:PORT). The secret is generated once per install; nothing leaves the device except
- * the WebSocket/Cloudflare traffic the core itself opens to Telegram.
+ * Runs the bundled tg-ws-proxy-rs core inside VELORA and exposes it as a loopback-only
+ * MTProto proxy. The listening port and secret are private to this installation.
  */
-public class VeloraProxy {
+public final class VeloraProxy {
 
     public static final String HOST = "127.0.0.1";
-    public static final int PORT = 14437; // not 1443, so it never clashes with a standalone tg-ws-proxy
     private static final String PREF_SECRET = "velora_local_proxy_secret";
+    private static final String PREF_PORT = "velora_local_proxy_port";
 
     private static boolean started;
+    private static int localPort;
+
+    private VeloraProxy() {
+    }
 
     private static SharedPreferences prefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
     }
 
-    /** 32 hex chars, created on first use. */
+    /** Returns the persisted secret, creating a random 128-bit value on first use. */
     public static String secret() {
         final SharedPreferences preferences = prefs();
-        String secret = preferences.getString(PREF_SECRET, null);
-        if (secret == null || secret.length() != 32) {
+        String value = preferences.getString(PREF_SECRET, null);
+        if (value == null || value.length() != 32) {
             final byte[] bytes = new byte[16];
             new SecureRandom().nextBytes(bytes);
-            final StringBuilder sb = new StringBuilder();
+            final StringBuilder builder = new StringBuilder(32);
             for (byte b : bytes) {
-                sb.append(String.format("%02x", b));
+                builder.append(String.format(java.util.Locale.US, "%02x", b & 0xff));
             }
-            secret = sb.toString();
-            preferences.edit().putString(PREF_SECRET, secret).apply();
+            value = builder.toString();
+            preferences.edit().putString(PREF_SECRET, value).apply();
         }
-        return secret;
+        return value;
     }
 
-    /** Secret as it must appear in the client-side proxy settings. */
+    /** Returns the current local listener port, choosing and persisting a free one when needed. */
+    public static synchronized int port() {
+        if (localPort > 0) {
+            return localPort;
+        }
+        final SharedPreferences preferences = prefs();
+        final int savedPort = preferences.getInt(PREF_PORT, 0);
+        if (savedPort >= 1024 && savedPort <= 65535 && isPortAvailable(savedPort)) {
+            localPort = savedPort;
+        } else {
+            localPort = allocatePort();
+            preferences.edit().putInt(PREF_PORT, localPort).apply();
+        }
+        return localPort;
+    }
+
+    private static boolean isPortAvailable(int candidate) {
+        try (ServerSocket socket = new ServerSocket(candidate, 1, InetAddress.getByName(HOST))) {
+            return true;
+        } catch (IOException ignored) {
+            return false;
+        }
+    }
+
+    private static int allocatePort() {
+        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getByName(HOST))) {
+            return socket.getLocalPort();
+        } catch (IOException e) {
+            throw new IllegalStateException("Unable to allocate a local proxy port", e);
+        }
+    }
+
+    /** Secret in the format expected by Telegram's MTProto client. */
     public static String clientSecret() {
         return "dd" + secret();
     }
 
-    /** Starts the native proxy once per process. Returns true when it is listening or already running. */
+    /** Starts the embedded native listener once per process. */
     public static synchronized boolean start() {
         if (started) {
             return true;
@@ -56,12 +96,17 @@ public class VeloraProxy {
                 return false;
             }
             if (NativeProxy.nativeIsRunning()) {
+                if (localPort == 0) {
+                    localPort = prefs().getInt(PREF_PORT, 0);
+                }
                 started = true;
-                return true;
+                return localPort > 0;
             }
+
+            final int listenPort = port();
             final String error = NativeProxy.nativeStart(
                     "--default-domains --cf-balance --quiet --host " + HOST + " --link-ip " + HOST
-                            + " --port " + PORT + " --secret " + secret());
+                            + " --port " + listenPort + " --secret " + secret());
             if (error != null) {
                 FileLog.e("VeloraProxy start failed: " + error);
                 return false;
@@ -72,5 +117,22 @@ public class VeloraProxy {
             FileLog.e(e);
             return false;
         }
+    }
+
+    /** Called by JNI only after the local listener is bound and ready for Telegram traffic. */
+    public static void onNativeListening() {
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                if (!SharedConfig.isProxyEnabled() || SharedConfig.currentProxy == null) {
+                    return;
+                }
+                final ProxySettings settings = SharedConfig.currentProxy.settings;
+                if (HOST.equals(settings.getAddress()) && settings.getPort() == port()) {
+                    ConnectionsManager.setProxySettings(true, settings);
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        });
     }
 }
