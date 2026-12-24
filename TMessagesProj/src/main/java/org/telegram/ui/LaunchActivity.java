@@ -1559,6 +1559,14 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (AndroidUtilities.handleProxyIntent(this, intent, true)) {
             return true;
         }
+        if (intent != null && intent.getData() != null && "vless".equalsIgnoreCase(intent.getData().getScheme())) {
+            final String vlessLink = intent.getDataString();
+            intent.setData(null);
+            final String vlessError = org.telegram.messenger.VeloraVless.importConfig(vlessLink,
+                    (ok, message) -> android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show());
+            android.widget.Toast.makeText(this, vlessError != null ? vlessError : "Конфигурация принята, подключаю…", android.widget.Toast.LENGTH_LONG).show();
+            return true;
+        }
         if (intent == null || !Intent.ACTION_MAIN.equals(intent.getAction())) {
             if (PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible()) {
                 PhotoViewer.getInstance().closePhoto(false, true);

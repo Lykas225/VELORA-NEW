@@ -103,7 +103,7 @@ public class VeloraVless {
                 return "не настроен";
             }
             final Server s = parse(raw);
-            return (s.label.isEmpty() ? "сервер " + s.host : s.label) + " · " + s.security + "/" + s.network;
+            return s.security + " · " + s.network + (port() > 0 ? " · работает" : " · остановлен");
         } catch (Throwable e) {
             return "сохранён";
         }
