@@ -164,6 +164,7 @@ android {
         // Telegram API credentials come from CI secrets (env) or gradle properties, never from git.
         // Optional list of default proxies (tg://proxy?... or https://t.me/proxy?... links, space/comma separated).
         buildConfigField "String", "DEFAULT_PROXIES", "\"" + (System.getenv("VELORA_PROXIES") ?: (project.findProperty("VELORA_PROXIES") ?: "")).toString().trim().replaceAll("\\s+", " ").replace("\\", "").replace("\"", "") + "\""
+        buildConfigField "int", "VELORA_BUILD", (System.getenv("VELORA_BUILD") ?: "0").trim()
         buildConfigField "int", "TG_API_ID", (System.getenv("TG_API_ID") ?: (project.findProperty("TG_API_ID") ?: "0")).toString().trim()
         buildConfigField "String", "TG_API_HASH", "\"" + (System.getenv("TG_API_HASH") ?: (project.findProperty("TG_API_HASH") ?: "")).toString().trim() + "\""
 

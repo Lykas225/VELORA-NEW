@@ -1551,6 +1551,19 @@ public class SharedConfig {
                 && VeloraProxy.clientSecret().equals(settings.getSecret());
     }
 
+    /** One-time defaults for VELORA: automatic switching between proxies is on. */
+    public static void applyVeloraDefaults() {
+        try {
+            final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+            if (!preferences.getBoolean("velora_rotation_default", false)) {
+                proxyRotationEnabled = true;
+                preferences.edit().putBoolean("velora_rotation_default", true).putBoolean("proxyRotationEnabled", true).apply();
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
     private static boolean isVlessEntry(ProxySettings s, int a, int b) {
         return s.getType() == ProxySettings.Type.SOCKS5 && VeloraVless.HOST.equals(s.getAddress())
                 && (s.getPort() == a || s.getPort() == b);
@@ -1596,6 +1609,9 @@ public class SharedConfig {
                     editor.putBoolean("proxy_enabled", true);
                 }
                 editor.apply();
+                if (ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE).getBoolean("proxy_enabled", false)) {
+                    ConnectionsManager.setProxySettings(true, settings);
+                }
             }
             saveProxyList();
             return target;
