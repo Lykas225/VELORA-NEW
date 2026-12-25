@@ -381,6 +381,8 @@ public class ApplicationLoader extends Application {
         AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);
 
         LauncherIconController.tryFixLauncherIconIfNeeded();
+        VeloraIconSchedule.apply(applicationContext);
+        VeloraIconSchedule.schedule(applicationContext);
         ProxyRotationController.init();
 
         //if (BuildConfig.DEBUG_PRIVATE_VERSION) {
