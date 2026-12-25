@@ -134,6 +134,7 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
             smoothScroller.setTargetPosition(position);
             linearLayoutManager.startSmoothScroll(smoothScroller);
 
+            org.telegram.messenger.VeloraIconSchedule.setAuto(false);
             LauncherIconController.setIcon(icon);
             holderView.setSelected(true, true);
 

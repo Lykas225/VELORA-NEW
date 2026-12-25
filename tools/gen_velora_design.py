@@ -93,6 +93,83 @@ def make_icons():
             '      android:strokeColor="#FFFFFFFF"\n      android:fillColor="#00000000"/>\n</vector>\n')
     (RES / "drawable" / "icon_plane.xml").write_text(mono)
 
+
+# ---- night icon (dark base, neon V) ----
+NIGHT_A = (0x0A, 0x10, 0x22)
+NIGHT_B = (0x1A, 0x10, 0x40)
+NEON = [(0x22, 0xD3, 0xEE), (0x3B, 0x82, 0xFF), (0x8B, 0x5C, 0xF6)]   # cyan -> blue -> violet
+
+def gradient_night(n):
+    ys, xs = np.mgrid[0:n, 0:n].astype(np.float32)
+    t = (xs + ys) / (2.0 * (n - 1))
+    img = np.zeros((n, n, 4), np.float32)
+    for c in range(3):
+        img[..., c] = NIGHT_A[c] * (1 - t) + NIGHT_B[c] * t
+    d = np.sqrt((xs - n * 0.5) ** 2 + (ys - n * 0.5) ** 2) / (n * 0.55)
+    glow = np.clip(1.0 - d, 0, 1) ** 2 * 0.22
+    for c, tint in enumerate((59, 130, 255)):
+        img[..., c] = img[..., c] * (1 - glow) + tint * glow
+    img[..., 3] = 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGBA")
+
+def neon_v(n, half_w, top, bottom, stroke):
+    mask = draw_v(n, half_w, top, bottom, stroke, glow=False).split()[3]
+    ys, xs = np.mgrid[0:n, 0:n].astype(np.float32)
+    t = np.clip((ys / (n - 1) - top) / max(bottom - top, 1e-3), 0, 1)
+    col = np.zeros((n, n, 4), np.float32)
+    for c in range(3):
+        a = np.where(t < 0.5, NEON[0][c] * (1 - t * 2) + NEON[1][c] * (t * 2), NEON[1][c] * (1 - (t - 0.5) * 2) + NEON[2][c] * ((t - 0.5) * 2))
+        col[..., c] = a
+    col[..., 3] = 255
+    fill = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8), "RGBA")
+    fill.putalpha(mask)
+    halo = fill.filter(ImageFilter.GaussianBlur(n * 0.04))
+    halo.putalpha(halo.split()[3].point(lambda v: int(v * 0.85)))
+    out = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    out.alpha_composite(halo)
+    out.alpha_composite(fill)
+    return out
+
+def night_legacy(n, round_shape):
+    bg = gradient_night(n)
+    mask = Image.new("L", (n, n), 0)
+    md = ImageDraw.Draw(mask)
+    if round_shape:
+        md.ellipse((0, 0, n - 1, n - 1), fill=255)
+    else:
+        md.rounded_rectangle((0, 0, n - 1, n - 1), radius=int(n * 0.22), fill=255)
+    bg.putalpha(mask)
+    bg.alpha_composite(neon_v(n, 0.24, 0.30, 0.71, 0.115))
+    return bg
+
+def make_night_icons():
+    for folder, px in (("mdpi", 108), ("hdpi", 162), ("xhdpi", 216), ("xxhdpi", 324), ("xxxhdpi", 432)):
+        neon_v(px, 0.185, 0.335, 0.665, 0.088).save(RES / f"mipmap-{folder}" / "icon_night_foreground.png")
+    for folder, px in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
+        night_legacy(px, False).save(RES / f"mipmap-{folder}" / "icon_night_launcher.png")
+        night_legacy(px, True).save(RES / f"mipmap-{folder}" / "icon_night_launcher_round.png")
+    (RES / "drawable" / "icon_night_background.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+        '    <gradient android:angle="315" android:startColor="#FF0A1022" android:endColor="#FF1A1040" />\n'
+        '</shape>\n')
+    adaptive = ('<?xml version="1.0" encoding="utf-8"?>\n'
+                '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                '    <background android:drawable="@drawable/icon_night_background" />\n'
+                '    <foreground android:drawable="@mipmap/icon_night_foreground" />\n'
+                '    <monochrome android:drawable="@drawable/icon_plane" />\n'
+                '</adaptive-icon>\n')
+    for name in ("icon_night_launcher.xml", "icon_night_launcher_round.xml"):
+        (RES / "mipmap-anydpi-v26" / name).write_text(adaptive)
+    # previews used by the icon picker for the default (day) icon
+    grad = ('<?xml version="1.0" encoding="utf-8"?>\n'
+            '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+            '    <gradient android:angle="315" android:startColor="#FF2F6BFF" android:endColor="#FF8B5CF6" />\n'
+            '</shape>\n')
+    (RES / "drawable" / "icon_background_sa.xml").write_text(grad)
+    for folder, px in (("mdpi", 108), ("hdpi", 162), ("xhdpi", 216), ("xxhdpi", 324), ("xxxhdpi", 432)):
+        draw_v(px, 0.185, 0.335, 0.665, 0.088).save(RES / f"mipmap-{folder}" / "icon_foreground_sa.png")
+
 # ------------------------------------------------------------------ themes
 
 def to_rgba(v):
@@ -140,7 +217,7 @@ def recolor_light(v):
     return to_int(a, r2, g2, b2)
 
 def process_theme(src, dst, fn, overrides):
-    lines = (ASSETS / src).read_text().splitlines()
+    lines = (ROOT / "tools/design/base" / src).read_text().splitlines()
     out, seen, changed = [], set(), 0
     for line in lines:
         m = re.match(r"^([A-Za-z0-9_]+)=(-?\d+)$", line)
@@ -193,4 +270,5 @@ def make_themes():
 
 if __name__ == "__main__":
     make_icons()
+    make_night_icons()
     make_themes()

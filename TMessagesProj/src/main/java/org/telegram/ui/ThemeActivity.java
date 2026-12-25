@@ -241,6 +241,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int appIconHeaderRow;
     @Keep
     private int appIconSelectorRow;
+    private int appIconAutoRow;
     private int appIconShadowRow;
 
     private int rowCount;
@@ -716,6 +717,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
         appIconHeaderRow = -1;
         appIconSelectorRow = -1;
+        appIconAutoRow = -1;
         appIconShadowRow = -1;
         lastShadowRow = -1;
 
@@ -781,6 +783,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
             appIconHeaderRow = rowCount++;
             appIconSelectorRow = rowCount++;
+            appIconAutoRow = rowCount++;
             appIconShadowRow = rowCount++;
 
             swipeGestureHeaderRow = rowCount++;
@@ -1552,6 +1555,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 Theme.selectedAutoNightType = Theme.AUTO_NIGHT_TYPE_SYSTEM;
                 updateRows(true);
                 Theme.checkAutoNightThemeConditions();
+            } else if (position == appIconAutoRow) {
+                final boolean auto = !org.telegram.messenger.VeloraIconSchedule.isAuto();
+                org.telegram.messenger.VeloraIconSchedule.setAuto(auto);
+                ((TextCheckCell) view).setChecked(auto);
             } else if (position == scheduleLocationRow) {
                 Theme.autoNightScheduleByLocation = !Theme.autoNightScheduleByLocation;
                 TextCheckCell checkCell = (TextCheckCell) view;
@@ -2701,7 +2708,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 }
                 case TYPE_TEXT_CHECK: {
                     TextCheckCell textCheckCell = (TextCheckCell) holder.itemView;
-                    if (position == scheduleLocationRow) {
+                    if (position == appIconAutoRow) {
+                        textCheckCell.setTextAndCheck("Менять иконку днём и ночью", org.telegram.messenger.VeloraIconSchedule.isAuto(), false);
+                    } else if (position == scheduleLocationRow) {
                         textCheckCell.setTextAndCheck(getString("AutoNightLocation", R.string.AutoNightLocation), Theme.autoNightScheduleByLocation, true);
                     } else if (position == enableAnimationsRow) {
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
@@ -2862,7 +2871,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 return TYPE_HEADER;
             } else if (position == automaticBrightnessRow) {
                 return TYPE_BRIGHTNESS;
-            } else if (position == scheduleLocationRow || position == sendByEnterRow ||
+            } else if (position == scheduleLocationRow || position == appIconAutoRow || position == sendByEnterRow ||
                     position == raiseToSpeakRow || position == raiseToListenRow || position == pauseOnRecordRow ||
                     position == directShareRow || position == pauseOnMediaRow || position == nextMediaTapRow || position == sensitiveContentRow) {
                 return TYPE_TEXT_CHECK;
