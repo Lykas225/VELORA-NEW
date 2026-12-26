@@ -3811,6 +3811,29 @@ public class Theme {
         themes.add(themeInfo);
         themesDict.put("Night", themeInfo);
 
+        // VELORA brand themes: standalone files (no accent derivation), listed first
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "VELORA Aurora";
+        themeInfo.assetName = "velora_aurora.attheme";
+        themeInfo.previewBackgroundColor = 0xff0a1022;
+        themeInfo.previewInColor = 0xff18233f;
+        themeInfo.previewOutColor = 0xff2f7bff;
+        themeInfo.sortIndex = 0;
+        themeInfo.isDark = ThemeInfo.DARK;
+        themes.add(themeInfo);
+        themesDict.put("VELORA Aurora", themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "VELORA Day";
+        themeInfo.assetName = "velora_day.attheme";
+        themeInfo.previewBackgroundColor = 0xffeaf1ff;
+        themeInfo.previewInColor = 0xffffffff;
+        themeInfo.previewOutColor = 0xffd4e6ff;
+        themeInfo.sortIndex = 1;
+        themeInfo.isDark = ThemeInfo.LIGHT;
+        themes.add(themeInfo);
+        themesDict.put("VELORA Day", themeInfo);
+
         String themesString = themeConfig.getString("themes2", null);
 
         int remoteVersion = themeConfig.getInt("remote_version", 0);
@@ -4074,6 +4097,24 @@ public class Theme {
         } catch (Exception e) {
             FileLog.e(e);
             throw new RuntimeException(e);
+        }
+        try {
+            if (!themeConfig.getBoolean("velora_theme_v1", false)) {
+                final ThemeInfo veloraNight = themesDict.get("VELORA Aurora");
+                final ThemeInfo veloraDay = themesDict.get("VELORA Day");
+                if (veloraNight != null && veloraDay != null) {
+                    currentNightTheme = veloraNight;
+                    applyingTheme = veloraDay;
+                    themeConfig.edit()
+                            .putBoolean("velora_theme_v1", true)
+                            .putString("lastDayTheme", veloraDay.getKey())
+                            .putString("lastDarkTheme", veloraNight.getKey())
+                            .apply();
+                    preferences.edit().putString("theme", veloraDay.getKey()).putString("nighttheme", veloraNight.getKey()).apply();
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
         }
         if (applyingTheme == null) {
             applyingTheme = defaultTheme;
