@@ -302,6 +302,61 @@ public class VeloraVless {
                 .toString();
     }
 
+    public static synchronized boolean isRunning() {
+        try {
+            return controller != null && controller.getIsRunning();
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** Round-trip time through the tunnel in ms, or -1. Blocking (up to ~12 s): call off the UI thread. */
+    public static long measureDelay() {
+        final CoreController c;
+        synchronized (VeloraVless.class) {
+            c = controller;
+        }
+        try {
+            if (c == null || !c.getIsRunning()) {
+                return -1;
+            }
+            return c.measureDelay("https://www.gstatic.com/generate_204");
+        } catch (Throwable e) {
+            VeloraProxy.log("vless: measureDelay failed: " + e);
+            return -1;
+        }
+    }
+
+    private static final Runnable WATCHDOG = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                if (!isConfigured()) {
+                    return;
+                }
+                if (!isRunning()) {
+                    VeloraProxy.log("vless: watchdog sees a stopped tunnel, restarting");
+                    final int oldPort = prefs().getInt(PREF_PORT, 0);
+                    new Thread(() -> {
+                        if (start()) {
+                            final int port = port();
+                            AndroidUtilities.runOnUIThread(() -> SharedConfig.syncVlessProxy(oldPort, port, false));
+                        }
+                    }, "velora-vless-restart").start();
+                }
+            } catch (Throwable e) {
+                VeloraProxy.log("vless: watchdog error: " + e);
+            } finally {
+                AndroidUtilities.runOnUIThread(this, 30000);
+            }
+        }
+    };
+
+    private static void armWatchdog() {
+        AndroidUtilities.cancelRunOnUIThread(WATCHDOG);
+        AndroidUtilities.runOnUIThread(WATCHDOG, 30000);
+    }
+
     // ------------------------------------------------------------------ lifecycle
 
     private static boolean isPortFree(int port) {
@@ -383,6 +438,7 @@ public class VeloraVless {
             activePort = port;
             prefs().edit().putInt(PREF_PORT, port).apply();
             VeloraProxy.log("vless: tunnel up on " + HOST + ":" + port + " (" + server.security + "/" + server.network + ")");
+            AndroidUtilities.runOnUIThread(VeloraVless::armWatchdog);
             return true;
         } catch (Throwable e) {
             VeloraProxy.log("vless: start FAILED: " + e);
