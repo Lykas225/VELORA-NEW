@@ -253,6 +253,22 @@ DARK_OVERRIDES = {
     "chat_wallpaper_gradient_rotation": 45,
     "chats_actionBackground": argb("3B82FF"),
     "chats_unreadCounter": argb("3B82FF"),
+    # voice messages / files / time on the blue-violet outgoing bubble: white elements, brand-blue play icon
+    "chat_outLoader": argb("FFFFFF"),
+    "chat_outLoaderSelected": argb("E8EEFF"),
+    "chat_outMediaIcon": argb("2F6BFF"),
+    "chat_outMediaIconSelected": argb("2F6BFF"),
+    "chat_outVoiceSeekbar": argb("FFFFFF", 0x66),
+    "chat_outVoiceSeekbarFill": argb("FFFFFF"),
+    "chat_outVoiceSeekbarSelected": argb("FFFFFF", 0xB3),
+    "chat_outAudioDurationText": argb("FFFFFF", 0xE6),
+    "chat_outAudioDurationSelectedText": argb("FFFFFF"),
+    "chat_outTimeText": argb("FFFFFF", 0xCC),
+    "chat_outViews": argb("FFFFFF", 0xCC),
+    "chat_outFileInfoText": argb("FFFFFF", 0xE6),
+    "chat_outSentCheck": argb("FFFFFF", 0xE6),
+    "chat_outSentCheckRead": argb("FFFFFF"),
+    "chat_outSentCheckReadSelected": argb("FFFFFF"),
 }
 LIGHT_OVERRIDES = {
     "chat_outBubble": argb("D4E6FF"),

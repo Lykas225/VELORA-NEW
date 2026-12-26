@@ -140,7 +140,7 @@ final class AudioCapture {
             }
             int audioRecordBufferSize = Math.max(minimumBufferSize * 2, FRAME_BYTES * 4);
             audioRecord = new AudioRecord(
-                    MediaRecorder.AudioSource.DEFAULT,
+                    org.telegram.messenger.VeloraAudioFx.source(MediaRecorder.AudioSource.DEFAULT),
                     SAMPLE_RATE,
                     AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT,
@@ -149,6 +149,7 @@ final class AudioCapture {
             if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
                 throw new IllegalStateException("Unable to initialize AudioRecord");
             }
+            org.telegram.messenger.VeloraAudioFx.attach(audioRecord);
             audioRecord.startRecording();
             if (audioRecord.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
                 throw new IllegalStateException("Unable to start AudioRecord");
@@ -219,6 +220,7 @@ final class AudioCapture {
                 if (failure == null) failure = asException(error);
             } finally {
                 audioRecord.release();
+                org.telegram.messenger.VeloraAudioFx.release();
                 audioRecord = null;
             }
         }

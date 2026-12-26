@@ -41,6 +41,7 @@ public class VeloraSettingsActivity extends BaseFragment {
     private int rowCount;
     private int connHeaderRow, routeRow, testRow, proxiesRow, rotationRow, connInfoRow;
     private int lookHeaderRow, iconRow, lookShadowRow;
+    private int voiceHeaderRow, voiceRow, voiceInfoRow;
     private int updHeaderRow, versionRow, updateRow, updInfoRow;
 
     private String routeText = "…";
@@ -58,6 +59,9 @@ public class VeloraSettingsActivity extends BaseFragment {
         lookHeaderRow = rowCount++;
         iconRow = rowCount++;
         lookShadowRow = rowCount++;
+        voiceHeaderRow = rowCount++;
+        voiceRow = rowCount++;
+        voiceInfoRow = rowCount++;
         updHeaderRow = rowCount++;
         versionRow = rowCount++;
         updateRow = rowCount++;
@@ -115,6 +119,10 @@ public class VeloraSettingsActivity extends BaseFragment {
                 final boolean auto = !VeloraIconSchedule.isAuto();
                 VeloraIconSchedule.setAuto(auto);
                 ((TextCheckCell) view).setChecked(auto);
+            } else if (position == voiceRow) {
+                final boolean on = !org.telegram.messenger.VeloraAudioFx.isEnabled();
+                org.telegram.messenger.VeloraAudioFx.setEnabled(on);
+                ((TextCheckCell) view).setChecked(on);
             } else if (position == updateRow) {
                 checkUpdates();
             }
@@ -252,11 +260,11 @@ public class VeloraSettingsActivity extends BaseFragment {
 
         @Override
         public int getItemViewType(int position) {
-            if (position == connHeaderRow || position == lookHeaderRow || position == updHeaderRow) {
+            if (position == connHeaderRow || position == lookHeaderRow || position == updHeaderRow || position == voiceHeaderRow) {
                 return TYPE_HEADER;
-            } else if (position == rotationRow || position == iconRow) {
+            } else if (position == rotationRow || position == iconRow || position == voiceRow) {
                 return TYPE_CHECK;
-            } else if (position == connInfoRow || position == updInfoRow) {
+            } else if (position == connInfoRow || position == updInfoRow || position == voiceInfoRow) {
                 return TYPE_INFO;
             } else if (position == lookShadowRow) {
                 return TYPE_SHADOW;
@@ -297,13 +305,15 @@ public class VeloraSettingsActivity extends BaseFragment {
             switch (holder.getItemViewType()) {
                 case TYPE_HEADER: {
                     final HeaderCell cell = (HeaderCell) holder.itemView;
-                    cell.setText(position == connHeaderRow ? "Подключение" : position == lookHeaderRow ? "Внешний вид" : "Обновления");
+                    cell.setText(position == connHeaderRow ? "Подключение" : position == lookHeaderRow ? "Внешний вид" : position == voiceHeaderRow ? "Голосовые сообщения" : "Обновления");
                     break;
                 }
                 case TYPE_CHECK: {
                     final TextCheckCell cell = (TextCheckCell) holder.itemView;
                     if (position == rotationRow) {
                         cell.setTextAndCheck("Автопереключение маршрутов", SharedConfig.proxyRotationEnabled, true);
+                    } else if (position == voiceRow) {
+                        cell.setTextAndCheck("Шумоподавление при записи", org.telegram.messenger.VeloraAudioFx.isEnabled(), false);
                     } else {
                         cell.setTextAndCheck("Менять иконку днём и ночью", VeloraIconSchedule.isAuto(), false);
                     }
@@ -311,7 +321,10 @@ public class VeloraSettingsActivity extends BaseFragment {
                 }
                 case TYPE_INFO: {
                     final TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
-                    if (position == connInfoRow) {
+                    if (position == voiceInfoRow) {
+                        cell.setText("Приглушает фоновый шум при записи голосовых: работает и с микрофоном телефона, и с гарнитурой. "
+                                + "Действует на следующую запись.");
+                    } else if (position == connInfoRow) {
                         cell.setText("Если выбранный маршрут перестаёт отвечать, приложение само переключится на другой из списка. "
                                 + "Туннель VLESS проверяется каждые 30 секунд и перезапускается при сбое.");
                     } else {
