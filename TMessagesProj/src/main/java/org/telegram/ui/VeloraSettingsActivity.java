@@ -69,6 +69,11 @@ public class VeloraSettingsActivity extends BaseFragment {
     }
 
     @Override
+    protected boolean useSimpleActionBar() {
+        return true;
+    }
+
+    @Override
     public boolean onFragmentCreate() {
         updateRows();
         return super.onFragmentCreate();
