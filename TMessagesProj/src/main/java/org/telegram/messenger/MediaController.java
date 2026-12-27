@@ -4983,7 +4983,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 recordingAudioFile.delete();
                 recordingAudioFile = null;
                 try {
-                    audioRecorder.release();
+                    audioRecorder.release(); VeloraAudioFx.release();
                     audioRecorder = null;
                 } catch (Exception e2) {
                     FileLog.e(e2);
@@ -5131,7 +5131,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 }
                 sendAfterDone = 4;
                 audioRecorder.stop();
-                audioRecorder.release();
+                audioRecorder.release(); VeloraAudioFx.release();
                 audioRecorder = null;
                 recordQueue.postRunnable(() -> {
                     stopRecord();
@@ -5192,7 +5192,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                         requestRecordAudioFocus(true);
 //                        MediaDataController.getInstance(recordingCurrentAccount).pushDraftVoiceMessage(recordDialogId, recordTopicId, null);
 //
-                        audioRecorder = new AudioRecord(MediaRecorder.AudioSource.DEFAULT, sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, recordBufferSize);
+                        audioRecorder = new AudioRecord(VeloraAudioFx.source(MediaRecorder.AudioSource.DEFAULT), sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, recordBufferSize); VeloraAudioFx.attach(audioRecorder);
                         recordStartTime = System.currentTimeMillis();
                         writtenFrame = 0;
                         samplesCount = 0;
@@ -5295,7 +5295,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 }
 
                 audioRecorderPaused = false;
-                audioRecorder = new AudioRecord(MediaRecorder.AudioSource.DEFAULT, sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, recordBufferSize);
+                audioRecorder = new AudioRecord(VeloraAudioFx.source(MediaRecorder.AudioSource.DEFAULT), sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, recordBufferSize); VeloraAudioFx.attach(audioRecorder);
                 recordStartTime = System.currentTimeMillis();
                 recordTimeCount = 0;
                 writtenFrame = 0;
@@ -5324,7 +5324,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                     recordingPrevAudioFile = null;
                 }
                 try {
-                    audioRecorder.release();
+                    audioRecorder.release(); VeloraAudioFx.release();
                     audioRecorder = null;
                 } catch (Exception e2) {
                     FileLog.e(e2);
@@ -5495,7 +5495,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         }
         try {
             if (audioRecorder != null) {
-                audioRecorder.release();
+                audioRecorder.release(); VeloraAudioFx.release();
                 audioRecorder = null;
             }
         } catch (Exception e) {

@@ -673,6 +673,7 @@ public class ConnectionsManager extends BaseController {
     }
 
     public void init(int version, int layer, int apiId, String deviceModel, String systemVersion, String appVersion, String langCode, String systemLangCode, String configPath, String logPath, String regId, String cFingerprint, int timezoneOffset, long userId, boolean userPremium, boolean enablePushConnection) {
+        SharedConfig.applyVeloraDefaults();
         VeloraVless.autoStart();
         SharedConfig.seedBuiltinProxy();
         SharedConfig.seedDefaultProxies();
