@@ -225,23 +225,28 @@ jobs:
           printf '%s' "$VELORA_PAYLOAD" | base64 -d | tar xz -C "$RUNNER_TEMP/payload"
           python3 "$RUNNER_TEMP/payload/apply_velora.py" .
 
-      - name: 4. JDK 17
+      - name: 4. Скачать и проверить Xray AAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/fetch-xray.sh
+
+      - name: 5. JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: 5. Android SDK
+      - name: 6. Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: ''
 
-      - name: 6. Пакеты SDK и NDK
+      - name: 7. Пакеты SDK и NDK
         run: |
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools" "cmake;3.22.1" "ndk;27.2.12479018"
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
-      - name: 7. Ключ подписи (создаётся один раз)
+      - name: 8. Ключ подписи (создаётся один раз)
         run: |
           mkdir -p TMessagesProj/config
           if [ ! -f TMessagesProj/config/release.keystore ]; then
@@ -250,21 +255,21 @@ jobs:
               -storepass velora12345 -keypass velora12345 -dname "CN=VELORA, O=VELORA, C=RU"
           fi
 
-      - name: 8. Сборка release APK
+      - name: 9. Сборка release APK
         env:
           ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD: velora12345
           ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS: velora
           ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD: velora12345
-        run: ./gradlew :TMessagesProj:assembleRelease --no-daemon --stacktrace
+        run: ./gradlew :TMessagesProj_App:assembleAfatRelease --no-daemon --stacktrace
 
-      - name: 9. Загрузить APK
+      - name: 10. Загрузить APK
         uses: actions/upload-artifact@v4
         with:
           name: velora-apk
-          path: TMessagesProj/build/outputs/apk/release/*.apk
+          path: TMessagesProj_App/build/outputs/apk/afat/release/*.apk
           if-no-files-found: error
 
-      - name: 10. Сохранить изменения в репозитории
+      - name: 11. Сохранить изменения в репозитории
         continue-on-error: true
         run: |
           git config user.name "velora-build"
