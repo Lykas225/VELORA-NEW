@@ -97,8 +97,13 @@ public class VeloraSettingsActivity extends BaseFragment {
 
         listView = new RecyclerListView(context);
         listView.setSections();
-        ((DefaultItemAnimator) listView.getItemAnimator()).setDelayAnimations(false);
-        ((DefaultItemAnimator) listView.getItemAnimator()).setTranslationInterpolator(CubicBezierInterpolator.DEFAULT);
+        // RecyclerListView has no item animator by default: create one (same as the other settings screens)
+        final DefaultItemAnimator itemAnimator = new DefaultItemAnimator();
+        itemAnimator.setDurations(350);
+        itemAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        itemAnimator.setDelayAnimations(false);
+        itemAnimator.setSupportsChangeAnimations(false);
+        listView.setItemAnimator(itemAnimator);
         listView.setSectionsDrawBackground(true);
         listView.setVerticalScrollBarEnabled(false);
         listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
@@ -146,7 +151,12 @@ public class VeloraSettingsActivity extends BaseFragment {
     }
 
     private void refreshRoute() {
-        routeText = VeloraRoute.describe(currentAccount);
+        try {
+            routeText = VeloraRoute.describe(currentAccount);
+        } catch (Throwable e) {
+            routeText = "нет данных";
+            org.telegram.messenger.FileLog.e(e);
+        }
         notifyRow(routeRow);
         if ("VLESS".equals(VeloraRoute.routeKind()) && VeloraVless.isRunning()) {
             new Thread(() -> {
