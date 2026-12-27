@@ -84,6 +84,7 @@ import org.telegram.messenger.SharedPrefsHelper;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Wallet.GramWallet;
+import org.telegram.ui.Velora.VeloraSettingsFragment;
 import org.telegram.ui.Wallet.WalletActivity;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
@@ -277,6 +278,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     }
                 } else if (id == 2) {
                     presentSettingFragment(new LogoutActivity());
+                } else if (id == 3) {
+                    presentSettingFragment(new VeloraSettingsFragment());
                 }
             }
         });
@@ -310,6 +313,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         otherItem = menu.addItem(1, R.drawable.ic_ab_other);
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
         otherItem.addSubItem(2, R.drawable.msg_leave, getString(R.string.LogOut));
+        otherItem.addSubItem(3, R.drawable.msg_settings, getString(R.string.VeloraTitle));
 
         search = new ProfileActivity.SearchAdapter(this, context) {
             @Override

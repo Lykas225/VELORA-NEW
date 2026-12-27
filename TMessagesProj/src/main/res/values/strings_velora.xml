@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    VELORA: строки раздела. Отдельный файл, чтобы не конфликтовать с основной
+    локализацией Telegram при обновлениях upstream.
+
+    Для других языков: res/values-xx/strings_velora.xml с теми же именами.
+-->
+<resources>
+    <string name="VeloraTitle">VELORA</string>
+    <string name="VeloraCurrentScenario">Сценарий</string>
+    <string name="VeloraSectionScenarios">Сценарии</string>
+    <string name="VeloraScenariosInfo">Один тап меняет набор настроек: «Фокус» — тишина, «Ночь» — тишина и минимум на экране, «В дороге» — экономнее трафик.</string>
+    <string name="VeloraSectionQuiet">Тишина</string>
+    <string name="VeloraQuietHours">Тихие часы</string>
+    <string name="VeloraQuietFavorites">Только избранные чаты</string>
+    <string name="VeloraCompactNotifications">Компактные уведомления</string>
+    <string name="VeloraTile">Плитка «Тишина» в шторке</string>
+    <string name="VeloraQuietInfo">В тихие часы уведомления приходят без звука и вибрации. Компактные уведомления показывают только имя отправителя.</string>
+    <string name="VeloraSectionHub">Пульт</string>
+    <string name="VeloraHubPanel">Панель быстрых чатов</string>
+    <string name="VeloraHubDoubleTap">Двойной тап по вкладке «Чаты»</string>
+    <string name="VeloraHubInfo">Пульт открывает закреплённые чаты и действия по двойному тапу на вкладке «Чаты».</string>
+    <string name="VeloraSectionAppearance">Внешний вид</string>
+    <string name="VeloraFoldersBottom">Папки внизу экрана</string>
+    <string name="VeloraHidePreview">Скрыть превью сообщений</string>
+    <string name="VeloraCompactDividers">Компактные разделители</string>
+    <string name="VeloraAppearanceInfo">В списке чатов останутся только имя и время, если включить скрытие превью.</string>
+    <string name="VeloraSectionChats">Чаты и сообщения</string>
+    <string name="VeloraQuickReplies">Быстрые ответы</string>
+    <string name="VeloraMessageMenu">Меню действий сообщения</string>
+    <string name="VeloraPhotoQuality">Качество отправки фото</string>
+    <string name="VeloraChatsInfo">Шаблоны текста, состав меню сообщения и качество фото — в следующих версиях.</string>
+    <string name="VeloraSectionData">Данные</string>
+    <string name="VeloraCache">Кэш и хранилище</string>
+    <string name="VeloraCacheInfo">Открывает родной экран Telegram.</string>
+    <string name="VeloraSectionAbout">О VELORA</string>
+    <string name="VeloraExport">Экспорт настроек</string>
+    <string name="VeloraReset">Сбросить настройки VELORA</string>
+    <string name="VeloraAboutInfo">Все настройки VELORA хранятся только на устройстве.</string>
+    <string name="VeloraExportDone">Настройки VELORA скопированы в буфер обмена</string>
+    <string name="VeloraResetDone">Настройки VELORA сброшены</string>
+    <string name="VeloraSoon">Появится в следующей версии</string>
+</resources>
