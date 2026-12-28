@@ -4582,6 +4582,12 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 				MessagesController.getInstance(currentAccount).startShortPoll(chat, classGuid, true);
 			}
 		}
+		Utilities.globalQueue.postRunnable(() -> {
+			String proxyError = VeloraCallProxy.refreshEngineIfIdle();
+			if (proxyError != null) {
+				FileLog.e("VELORA call proxy refresh after call: " + proxyError);
+			}
+		});
 	}
 
 	public long getCallID() {
