@@ -53,9 +53,9 @@ public final class VeloraCallProxy {
         }
     }
 
-    /** True when either the dedicated call route or the active message proxy should carry calls. */
+    /** True when either the dedicated call route or an active SOCKS5 message proxy should carry calls. */
     public static boolean isEnabledForCalls() {
-        return isEnabled() || isMessagesProxyActive();
+        return isEnabled() || getActiveMessagesSocksProxy() != null;
     }
 
     public static void setEnabled(boolean enabled) {
@@ -194,21 +194,32 @@ public final class VeloraCallProxy {
         }
     }
 
-    /** True when VELORA's local SOCKS5 profile is the currently active Telegram proxy. */
-    public static boolean isMessagesProxyActive() {
+    /**
+     * Returns the currently selected Telegram SOCKS5 proxy, including an external
+     * local relay such as tg-ws-proxy-rs. The native call engine must use the same
+     * endpoint as the message transport rather than assuming our own port 10889.
+     */
+    private static ProxySettings getActiveMessagesSocksProxy() {
         try {
             SharedConfig.loadProxyList();
             if (!SharedConfig.isProxyEnabled() || SharedConfig.currentProxy == null) {
-                return false;
+                return null;
             }
             ProxySettings settings = SharedConfig.currentProxy.settings;
-            return settings.getType() == ProxySettings.Type.SOCKS5
-                    && LOOPBACK.equals(settings.getAddress())
-                    && settings.getPort() == PORT;
+            return settings != null
+                    && settings.getType() == ProxySettings.Type.SOCKS5
+                    && settings.isValid()
+                    ? settings
+                    : null;
         } catch (Throwable error) {
             FileLog.e(error);
-            return false;
+            return null;
         }
+    }
+
+    /** True when an active Telegram SOCKS5 proxy can carry call media. */
+    public static boolean isMessagesProxyActive() {
+        return getActiveMessagesSocksProxy() != null;
     }
 
     /** Adds and activates the local SOCKS5 route for Telegram messages and media transfers. */
@@ -251,9 +262,20 @@ public final class VeloraCallProxy {
 
     /** Returns null unless the option is enabled and the native SOCKS5 listener is healthy. */
     public static Instance.Proxy createNativeProxy() {
-        // Selecting the Rust SOCKS5 profile for messages also routes call media
-        // through the same local listener, without requiring a second toggle.
-        if (!isEnabledForCalls()) {
+        // Prefer the exact SOCKS5 endpoint currently selected for Telegram messages.
+        // This supports both the built-in 10889 listener and external local relays
+        // (for example 127.0.0.1:14437) without silently bypassing the selected route.
+        ProxySettings activeProxy = getActiveMessagesSocksProxy();
+        if (activeProxy != null) {
+            FileLog.d("VELORA call proxy: using active Telegram SOCKS5 "
+                    + activeProxy.getAddress() + ":" + activeProxy.getPort());
+            return new Instance.Proxy(activeProxy.getAddress(), activeProxy.getPort(),
+                    activeProxy.getUser(), activeProxy.getPassword());
+        }
+
+        // If no message SOCKS5 proxy is active, use the dedicated call relay only
+        // when the user explicitly enabled it.
+        if (!isEnabled()) {
             return null;
         }
         String error = ensureStarted();
