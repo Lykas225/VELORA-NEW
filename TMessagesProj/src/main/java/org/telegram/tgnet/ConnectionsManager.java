@@ -679,6 +679,16 @@ public class ConnectionsManager extends BaseController {
         SharedConfig.seedDefaultProxies();
         final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
         final ProxySettings proxySettings = ProxySettings.fromSharedPreferences(preferences);
+        if (preferences.getBoolean("proxy_enabled", false)
+                && proxySettings.isValid()
+                && proxySettings.getType() == ProxySettings.Type.SOCKS5
+                && "127.0.0.1".equals(proxySettings.getAddress())
+                && proxySettings.getPort() == 10889) {
+            String engineError = org.telegram.messenger.velora.VeloraCallProxy.ensureStarted();
+            if (engineError != null) {
+                FileLog.e("VELORA Rust SOCKS5 startup: " + engineError);
+            }
+        }
         if (preferences.getBoolean("proxy_enabled", false) && proxySettings.isValid()) {
             if (proxySettings.getType() == ProxySettings.Type.WEB) {
                 int localPort = WebProxyTransport.start(proxySettings.getAddress(), proxySettings.getSecret());
