@@ -22,7 +22,7 @@ rustup target add aarch64-linux-android armv7-linux-androideabi
 cd "$CRATE"
 # Build host-side tests first; this also resolves and writes the crate lockfile.
 cargo test --all-targets
-cargo ndk -t arm64-v8a -t armeabi-v7a -p 23 -o "$OUT" build --release --locked
+cargo ndk -t arm64-v8a -t armeabi-v7a -P 23 -o "$OUT" build --release --locked
 
 for abi in arm64-v8a armeabi-v7a; do
   test -s "$OUT/$abi/libvelora_engine.so"
