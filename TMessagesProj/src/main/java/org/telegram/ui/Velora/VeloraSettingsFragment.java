@@ -67,6 +67,7 @@ public class VeloraSettingsFragment extends BaseFragment {
     private static final int ID_CACHE = 113;
     private static final int ID_EXPORT = 114;
     private static final int ID_RESET = 115;
+    private static final int ID_NOTES = 116;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -162,6 +163,9 @@ public class VeloraSettingsFragment extends BaseFragment {
             case ID_MESSAGE_MENU:
             case ID_PHOTO_QUALITY:
                 showSoon(context);
+                break;
+            case ID_NOTES:
+                presentFragment(new VeloraNotesFragment());
                 break;
             case ID_CACHE:
                 presentFragment(new CacheControlActivity());
@@ -282,6 +286,7 @@ public class VeloraSettingsFragment extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 9, LocaleController.getString(R.string.VeloraChatsInfo), null));
 
         items.add(new ItemInner(VIEW_TYPE_HEADER, 10, LocaleController.getString(R.string.VeloraSectionData), null));
+        items.add(new ItemInner(VIEW_TYPE_TEXT, ID_NOTES, "Локальные заметки", "История версий хранится на устройстве"));
         items.add(new ItemInner(VIEW_TYPE_TEXT, ID_CACHE, LocaleController.getString(R.string.VeloraCache), null));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 11, LocaleController.getString(R.string.VeloraCacheInfo), null));
 

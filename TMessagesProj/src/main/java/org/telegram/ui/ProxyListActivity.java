@@ -49,7 +49,6 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.ProxyRotationController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
-import org.telegram.messenger.velora.VeloraCallProxy;
 import org.telegram.utils.proxy.ProxySettings;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -103,9 +102,6 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     private int proxyAddRow;
     private int veloraLogRow;
     private int veloraVlessRow;
-    private int veloraCallProxyRow;
-    private int veloraCallWorkerRow;
-    private int veloraMessageProxyRow;
     private int proxyShadowRow;
     private int rotationRow;
     private int rotationTimeoutRow;
@@ -501,31 +497,6 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 showVeloraVlessMenu();
             } else if (position == veloraLogRow) {
                 showVeloraLog();
-            } else if (position == veloraCallProxyRow) {
-                boolean enable = !VeloraCallProxy.isEnabled();
-                VeloraCallProxy.setEnabled(enable);
-                if (enable) {
-                    String error = VeloraCallProxy.ensureStarted();
-                    if (error != null) {
-                        VeloraCallProxy.setEnabled(false);
-                        android.widget.Toast.makeText(getParentActivity(), "Не удалось включить TCP-прокси звонков: " + error, android.widget.Toast.LENGTH_LONG).show();
-                    } else {
-                        android.widget.Toast.makeText(getParentActivity(), "TCP-прокси для личных звонков включён", android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                } else {
-                    android.widget.Toast.makeText(getParentActivity(), "Новые звонки будут использовать обычное UDP-соединение", android.widget.Toast.LENGTH_SHORT).show();
-                }
-                updateRows(true);
-            } else if (position == veloraCallWorkerRow) {
-                showVeloraCallWorkerSettings();
-            } else if (position == veloraMessageProxyRow) {
-                String error = VeloraCallProxy.enableForMessages();
-                if (error != null) {
-                    android.widget.Toast.makeText(getParentActivity(), error, android.widget.Toast.LENGTH_LONG).show();
-                } else {
-                    android.widget.Toast.makeText(getParentActivity(), "Сообщения и загрузки переключены на Rust SOCKS5", android.widget.Toast.LENGTH_SHORT).show();
-                }
-                updateRows(true);
             } else if (position == deleteAllRow) {
                 AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
                 builder.setMessage(getString(R.string.DeleteAllProxiesConfirm));
@@ -757,62 +728,6 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         showDialog(builder.create());
     }
 
-    private void showVeloraCallWorkerSettings() {
-        if (getParentActivity() == null) {
-            return;
-        }
-        final Context context = getParentActivity();
-        final android.widget.LinearLayout content = new android.widget.LinearLayout(context);
-        content.setOrientation(android.widget.LinearLayout.VERTICAL);
-        content.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(8), AndroidUtilities.dp(20), AndroidUtilities.dp(4));
-
-        final android.widget.EditText urlField = new android.widget.EditText(context);
-        urlField.setSingleLine(true);
-        urlField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        urlField.setHint("wss://your-worker.example/path");
-        urlField.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-        String currentUrl = VeloraCallProxy.workerUrl();
-        if (currentUrl != null) {
-            urlField.setText(currentUrl);
-            urlField.setSelection(urlField.length());
-        }
-        content.addView(urlField, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(52)));
-
-        final android.widget.EditText tokenField = new android.widget.EditText(context);
-        tokenField.setSingleLine(true);
-        tokenField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        tokenField.setHint("Worker token");
-        tokenField.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        content.addView(tokenField, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(52)));
-
-        final AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        builder.setTitle("Cloudflare Worker WSS");
-        builder.setMessage("Worker используется как TCP-релей для сообщений и личных аудио- и видеозвонков. Токен хранится локально в настройках приложения.");
-        builder.setView(content);
-        builder.setPositiveButton("Сохранить", (dialog, which) -> {
-            String error = VeloraCallProxy.setWorker(urlField.getText().toString(), tokenField.getText().toString());
-            if (error == null) {
-                String restart = VeloraCallProxy.refreshEngineIfIdle();
-                android.widget.Toast.makeText(context, restart == null ? "Настройки Worker сохранены" : restart, android.widget.Toast.LENGTH_LONG).show();
-            } else {
-                android.widget.Toast.makeText(context, error, android.widget.Toast.LENGTH_LONG).show();
-            }
-            updateRows(true);
-        });
-        builder.setNeutralButton("Удалить Worker", (dialog, which) -> {
-            String error = VeloraCallProxy.setWorker("", "");
-            if (error == null) {
-                String restart = VeloraCallProxy.refreshEngineIfIdle();
-                android.widget.Toast.makeText(context, restart == null ? "Worker удалён; останется прямой TCP-маршрут" : restart, android.widget.Toast.LENGTH_LONG).show();
-            } else {
-                android.widget.Toast.makeText(context, error, android.widget.Toast.LENGTH_LONG).show();
-            }
-            updateRows(true);
-        });
-        builder.setNegativeButton(getString(R.string.Cancel), null);
-        showDialog(builder.create());
-    }
-
     @Override
     public boolean onBackPressed(boolean invoked) {
         if (!selectedItems.isEmpty()) {
@@ -889,9 +804,6 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         proxyAddRow = rowCount++;
         veloraVlessRow = rowCount++;
         veloraLogRow = rowCount++;
-        veloraCallProxyRow = rowCount++;
-        veloraCallWorkerRow = rowCount++;
-        veloraMessageProxyRow = rowCount++;
         proxyShadowRow = rowCount++;
         if (proxyList.size() >= 10) {
             deleteAllRow = rowCount++;
@@ -1079,11 +991,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     } else if (position == veloraVlessRow) {
                         textCell.setTextAndValue("VLESS-туннель (Reality)", org.telegram.messenger.VeloraVless.describe(), true);
                     } else if (position == veloraLogRow) {
-                        textCell.setText("Журнал встроенного прокси", true);
-                    } else if (position == veloraCallWorkerRow) {
-                        textCell.setTextAndValue("Cloudflare Worker WSS", VeloraCallProxy.describeWorker(), true);
-                    } else if (position == veloraMessageProxyRow) {
-                        textCell.setTextAndValue("Rust SOCKS5 для сообщений", VeloraCallProxy.messageProxyStatus(), true);
+                        textCell.setText("Журнал встроенного прокси", deleteAllRow != -1);
                     } else if (position == deleteAllRow) {
                         ThemeBind.textColor(textCell.getTextView(), Theme.key_text_RedRegular);
                         textCell.setText(getString(R.string.DeleteAllProxies), false);
@@ -1103,8 +1011,6 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                         checkCell.setTextAndCheck(getString(R.string.UseProxySettings), useProxySettings, rotationRow != -1);
                     } else if (position == rotationRow) {
                         checkCell.setTextAndCheck(getString(R.string.UseProxyRotation), SharedConfig.proxyRotationEnabled, true);
-                    } else if (position == veloraCallProxyRow) {
-                        checkCell.setTextAndCheck("TCP-прокси для личных звонков", VeloraCallProxy.isEnabled(), true);
                     }
                     break;
                 }
@@ -1183,7 +1089,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == veloraVlessRow || position == veloraLogRow || position == veloraCallProxyRow || position == veloraCallWorkerRow || position == veloraMessageProxyRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
+            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == veloraVlessRow || position == veloraLogRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
         }
 
         @Override
@@ -1243,12 +1149,6 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 return -10;
             } else if (position == rotationTimeoutInfoRow) {
                 return -11;
-            } else if (position == veloraCallProxyRow) {
-                return -12;
-            } else if (position == veloraCallWorkerRow) {
-                return -13;
-            } else if (position == veloraMessageProxyRow) {
-                return -14;
             } else if (position >= proxyStartRow && position < proxyEndRow) {
                 return proxyList.get(position - proxyStartRow).hashCode();
             } else {
@@ -1260,9 +1160,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         public int getItemViewType(int position) {
             if (position == useProxyShadowRow || position == proxyShadowRow) {
                 return VIEW_TYPE_SHADOW;
-            } else if (position == proxyAddRow || position == veloraVlessRow || position == veloraLogRow || position == veloraCallWorkerRow || position == veloraMessageProxyRow || position == deleteAllRow) {
+            } else if (position == proxyAddRow || position == veloraVlessRow || position == veloraLogRow || position == deleteAllRow) {
                 return VIEW_TYPE_TEXT_SETTING;
-            } else if (position == useProxyRow || position == rotationRow || position == veloraCallProxyRow) {
+            } else if (position == useProxyRow || position == rotationRow) {
                 return VIEW_TYPE_TEXT_CHECK;
             } else if (position == connectionsHeaderRow) {
                 return VIEW_TYPE_HEADER;
