@@ -15,12 +15,14 @@ export ANDROID_NDK_ROOT="$NDK"
 export PATH="$HOME/.cargo/bin:$PATH"
 
 if ! command -v cargo-ndk >/dev/null 2>&1; then
-  cargo install cargo-ndk --locked
+  cargo install cargo-ndk --version 4.1.2 --locked
 fi
 
 rustup target add aarch64-linux-android armv7-linux-androideabi
-cargo ndk -t arm64-v8a -t armeabi-v7a -p 23 -o "$OUT" build \
-  --manifest-path "$CRATE/Cargo.toml" --release
+cd "$CRATE"
+# Build host-side tests first; this also resolves and writes the crate lockfile.
+cargo test --all-targets
+cargo ndk -t arm64-v8a -t armeabi-v7a -p 23 -o "$OUT" build --release --locked
 
 for abi in arm64-v8a armeabi-v7a; do
   test -s "$OUT/$abi/libvelora_engine.so"
