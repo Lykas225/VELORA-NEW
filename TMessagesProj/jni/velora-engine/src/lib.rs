@@ -120,7 +120,7 @@ pub extern "system" fn Java_org_telegram_messenger_velora_NativeEngine_nativeSta
     config_json: JString,
 ) -> jstring {
     let config_text = match env.get_string(&config_json) {
-        Ok(value) => value.into(),
+        Ok(value) => value.to_string_lossy().into_owned(),
         Err(error) => return java_string(&mut env, &format!("Cannot read engine configuration: {error}")),
     };
     let config: EngineConfig = match serde_json::from_str(&config_text) {
