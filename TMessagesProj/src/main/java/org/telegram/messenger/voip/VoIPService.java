@@ -3718,8 +3718,6 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 
 			// config
 			final MessagesController messagesController = MessagesController.getInstance(currentAccount);
-			final double initializationTimeout = messagesController.callConnectTimeout / 1000.0;
-			final double receiveTimeout = messagesController.callPacketTimeout / 1000.0;
 			final boolean callProxyRequested = VeloraCallProxy.isEnabledForCalls();
 			final Instance.Proxy callProxy = VeloraCallProxy.createNativeProxy();
 			if (callProxyRequested && callProxy == null) {
@@ -3727,6 +3725,11 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 				callFailed(Instance.ERROR_CONNECTION_SERVICE);
 				return;
 			}
+			// Proxy negotiation and TURN-over-TCP add latency on restricted networks.
+			// Keep the regular Telegram timeout when no VELORA call proxy is attached.
+			final double timeoutBoost = callProxy != null ? 10.0 : 0.0;
+			final double initializationTimeout = messagesController.callConnectTimeout / 1000.0 + timeoutBoost;
+			final double receiveTimeout = messagesController.callPacketTimeout / 1000.0 + timeoutBoost;
 			final int voipDataSaving = convertDataSavingMode(preferences.getInt("VoipDataSaving", VoIPHelper.getDataSavingDefault()));
 			final Instance.ServerConfig serverConfig = Instance.getGlobalServerConfig();
 			final boolean enableAec = !(sysAecAvailable && serverConfig.useSystemAec);
@@ -3734,7 +3737,15 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			final String logFilePath = BuildVars.DEBUG_VERSION ? VoIPHelper.getLogFilePath("voip" + privateCall.id) : VoIPHelper.getLogFilePath("" + privateCall.id, false);
 			final String statsLogFilePath = VoIPHelper.getLogFilePath("" + privateCall.id, true);
 			final boolean allowTcp = true;
-			final Instance.Config config = new Instance.Config(initializationTimeout, receiveTimeout, voipDataSaving, callProxy == null && privateCall.p2p_allowed, enableAec, enableNs, true, false, serverConfig.enableStunMarking, logFilePath, statsLogFilePath, privateCall.protocol.max_layer, privateCall.custom_parameters == null ? "" : privateCall.custom_parameters.data, allowTcp);
+			final String customParameters = VeloraCallProxy.buildVoipCustomParametersJson(
+					privateCall.custom_parameters == null ? "" : privateCall.custom_parameters.data,
+					callProxy != null);
+			final Instance.Config config = new Instance.Config(initializationTimeout, receiveTimeout, voipDataSaving, callProxy == null && privateCall.p2p_allowed, enableAec, enableNs, true, false, serverConfig.enableStunMarking, logFilePath, statsLogFilePath, privateCall.protocol.max_layer, customParameters, allowTcp);
+			FileLog.d("VELORA VoIP: socksProxy=" + (callProxy != null)
+					+ " allowP2p=" + (callProxy == null && privateCall.p2p_allowed)
+					+ " allowTcp=" + allowTcp
+					+ " initTimeout=" + initializationTimeout
+					+ " receiveTimeout=" + receiveTimeout);
 			lastLogFilePath = logFilePath;
 
 			// persistent state

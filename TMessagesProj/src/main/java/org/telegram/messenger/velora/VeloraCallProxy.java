@@ -267,6 +267,32 @@ public final class VeloraCallProxy {
     }
 
     /**
+     * Builds the private-call transport parameters. The SOCKS5 route is a TCP
+     * tunnel and cannot be combined with tgcalls' MTProto datagram transport.
+     */
+    public static String buildVoipCustomParametersJson(String serverCustomParameters, boolean socksProxyAttached) {
+        JSONObject parameters = null;
+        if (serverCustomParameters != null && !serverCustomParameters.trim().isEmpty()) {
+            try {
+                parameters = new JSONObject(serverCustomParameters);
+            } catch (Throwable error) {
+                FileLog.e("VELORA: invalid server VoIP custom parameters", error);
+            }
+        }
+        if (parameters == null) {
+            parameters = new JSONObject();
+        }
+        if (socksProxyAttached) {
+            try {
+                parameters.put("network_use_mtproto", false);
+            } catch (Throwable error) {
+                FileLog.e(error);
+            }
+        }
+        return parameters.toString();
+    }
+
+    /**
      * Applies updated Worker settings only while no VoIP service is active.
      * An active call is never interrupted by editing its route.
      */
