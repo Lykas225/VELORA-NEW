@@ -1,0 +1,185 @@
+package org.telegram.messenger.velora;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONObject;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.voip.Instance;
+import org.telegram.messenger.voip.VoIPService;
+
+/**
+ * Optional SOCKS5 transport for private-call media.
+ *
+ * Telegram signaling stays on the normal VELORA connection. When enabled, the
+ * native call engine is switched to TCP relay and receives this loopback SOCKS5
+ * proxy; it never sends UDP media through a SOCKS5 TCP tunnel.
+ */
+public final class VeloraCallProxy {
+    private static final String PREFS = "mainconfig";
+    private static final String PREF_ENABLED = "velora_calls_via_socks";
+    private static final String PREF_WORKER_URL = "velora_calls_worker_url";
+    private static final String PREF_WORKER_TOKEN = "velora_calls_worker_token";
+    private static final String LOOPBACK = "127.0.0.1";
+    private static final int PORT = 10889;
+
+    private VeloraCallProxy() {
+    }
+
+    private static SharedPreferences preferences() {
+        Context context = ApplicationLoader.applicationContext;
+        if (context == null) {
+            throw new IllegalStateException("VELORA application context is not ready");
+        }
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    public static boolean isEnabled() {
+        try {
+            return preferences().getBoolean(PREF_ENABLED, false);
+        } catch (Throwable error) {
+            FileLog.e(error);
+            return false;
+        }
+    }
+
+    public static void setEnabled(boolean enabled) {
+        try {
+            preferences().edit().putBoolean(PREF_ENABLED, enabled).apply();
+        } catch (Throwable error) {
+            FileLog.e(error);
+        }
+    }
+
+    public static String workerUrl() {
+        try {
+            return preferences().getString(PREF_WORKER_URL, "");
+        } catch (Throwable error) {
+            FileLog.e(error);
+            return "";
+        }
+    }
+
+    public static String describeWorker() {
+        String url = workerUrl();
+        if (url == null || url.trim().isEmpty()) {
+            return "не настроен · прямой TCP";
+        }
+        try {
+            android.net.Uri uri = android.net.Uri.parse(url);
+            String host = uri.getHost();
+            return host == null ? "Cloudflare Worker WSS" : host;
+        } catch (Throwable ignored) {
+            return "Cloudflare Worker WSS";
+        }
+    }
+
+    /** Stores a Worker endpoint and bearer token in private app preferences. */
+    public static String setWorker(String url, String token) {
+        String endpoint = url == null ? "" : url.trim();
+        String credential = token == null ? "" : token.trim();
+
+        if (endpoint.isEmpty() && credential.isEmpty()) {
+            try {
+                preferences().edit()
+                        .remove(PREF_WORKER_URL)
+                        .remove(PREF_WORKER_TOKEN)
+                        .apply();
+                return null;
+            } catch (Throwable error) {
+                FileLog.e(error);
+                return "Не удалось сохранить настройки Worker";
+            }
+        }
+
+        android.net.Uri uri = android.net.Uri.parse(endpoint);
+        if (!"wss".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) {
+            return "Адрес Worker должен начинаться с wss://";
+        }
+        if (credential.isEmpty()) {
+            return "Укажите токен Cloudflare Worker";
+        }
+
+        try {
+            preferences().edit()
+                    .putString(PREF_WORKER_URL, endpoint)
+                    .putString(PREF_WORKER_TOKEN, credential)
+                    .apply();
+            return null;
+        } catch (Throwable error) {
+            FileLog.e(error);
+            return "Не удалось сохранить настройки Worker";
+        }
+    }
+
+    /**
+     * Starts the loopback SOCKS5 relay. Direct TCP is retained as a fallback if
+     * an optional Worker is unavailable, so a failed Worker does not disable calls.
+     */
+    public static String ensureStarted() {
+        try {
+            if (NativeEngine.isRunning()) {
+                return null;
+            }
+
+            JSONObject config = new JSONObject();
+            config.put("listen_host", LOOPBACK);
+            config.put("listen_port", PORT);
+            config.put("allow_direct", true);
+            config.put("direct_fallback", true);
+
+            String url = workerUrl();
+            String token = preferences().getString(PREF_WORKER_TOKEN, "");
+            if (url != null && !url.trim().isEmpty() && token != null && !token.trim().isEmpty()) {
+                config.put("worker_url", url.trim());
+                config.put("worker_token", token.trim());
+            }
+
+            String error = NativeEngine.start(config.toString());
+            if (error != null && !error.isEmpty()) {
+                return error;
+            }
+            if (!NativeEngine.isRunning()) {
+                return "Rust SOCKS5 listener did not enter the running state";
+            }
+            return null;
+        } catch (Throwable error) {
+            FileLog.e(error);
+            return error.getMessage() == null ? "Не удалось запустить Rust-прокси" : error.getMessage();
+        }
+    }
+
+    /** Returns null unless the option is enabled and the native SOCKS5 listener is healthy. */
+    public static Instance.Proxy createNativeProxy() {
+        if (!isEnabled()) {
+            return null;
+        }
+        String error = ensureStarted();
+        if (error != null) {
+            FileLog.e("VELORA call proxy: " + error);
+            return null;
+        }
+        return new Instance.Proxy(LOOPBACK, PORT, "", "");
+    }
+
+    /**
+     * Applies updated Worker settings only while no VoIP service is active.
+     * An active call is never interrupted by editing its route.
+     */
+    public static String refreshEngineIfIdle() {
+        if (VoIPService.getSharedInstance() != null) {
+            return "Настройки сохранены. Новый маршрут включится после завершения звонка и следующего подключения.";
+        }
+        try {
+            NativeEngine.stop();
+            if (isEnabled()) {
+                return ensureStarted();
+            }
+            return null;
+        } catch (Throwable error) {
+            FileLog.e(error);
+            return error.getMessage() == null ? "Не удалось перезапустить Rust-прокси" : error.getMessage();
+        }
+    }
+}
