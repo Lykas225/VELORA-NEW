@@ -14,6 +14,9 @@ import org.telegram.utils.proxy.ProxySettings;
 import org.telegram.messenger.voip.Instance;
 import org.telegram.messenger.voip.VoIPService;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+
 /**
  * Optional SOCKS5 transport for private-call media.
  *
@@ -26,6 +29,7 @@ public final class VeloraCallProxy {
     private static final String PREF_ENABLED = "velora_calls_via_socks";
     private static final String PREF_WORKER_URL = "velora_calls_worker_url";
     private static final String PREF_WORKER_TOKEN = "velora_calls_worker_token";
+    private static final String PREF_ENGINE_FINGERPRINT = "velora_engine_config_fingerprint";
     private static final String LOOPBACK = "127.0.0.1";
     private static final int PORT = 10889;
 
@@ -122,32 +126,58 @@ public final class VeloraCallProxy {
      * Starts the loopback SOCKS5 relay. Direct TCP is retained as a fallback if
      * an optional Worker is unavailable, so a failed Worker does not disable calls.
      */
+    private static String buildEngineConfig() throws Exception {
+        JSONObject config = new JSONObject();
+        config.put("listen_host", LOOPBACK);
+        config.put("listen_port", PORT);
+        config.put("allow_direct", true);
+        config.put("direct_fallback", true);
+
+        String url = workerUrl();
+        String token = preferences().getString(PREF_WORKER_TOKEN, "");
+        if (url != null && !url.trim().isEmpty() && token != null && !token.trim().isEmpty()) {
+            config.put("worker_url", url.trim());
+            config.put("worker_token", token.trim());
+        }
+        return config.toString();
+    }
+
+    private static String fingerprint(String value) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+        StringBuilder result = new StringBuilder(digest.length * 2);
+        for (byte item : digest) {
+            result.append(String.format(java.util.Locale.US, "%02x", item & 0xff));
+        }
+        return result.toString();
+    }
+
     public static String ensureStarted() {
         try {
+            String config = buildEngineConfig();
+            String expectedFingerprint = fingerprint(config);
+            SharedPreferences prefs = preferences();
+
             if (NativeEngine.isRunning()) {
-                return null;
+                String currentFingerprint = prefs.getString(PREF_ENGINE_FINGERPRINT, "");
+                if (expectedFingerprint.equals(currentFingerprint)) {
+                    return null;
+                }
+                // Do not restart the relay beneath an active VoIP call. It will be
+                // refreshed from onDestroy after the current native call has stopped.
+                if (VoIPService.getSharedInstance() != null) {
+                    return null;
+                }
+                NativeEngine.stop();
             }
 
-            JSONObject config = new JSONObject();
-            config.put("listen_host", LOOPBACK);
-            config.put("listen_port", PORT);
-            config.put("allow_direct", true);
-            config.put("direct_fallback", true);
-
-            String url = workerUrl();
-            String token = preferences().getString(PREF_WORKER_TOKEN, "");
-            if (url != null && !url.trim().isEmpty() && token != null && !token.trim().isEmpty()) {
-                config.put("worker_url", url.trim());
-                config.put("worker_token", token.trim());
-            }
-
-            String error = NativeEngine.start(config.toString());
+            String error = NativeEngine.start(config);
             if (error != null && !error.isEmpty()) {
                 return error;
             }
             if (!NativeEngine.isRunning()) {
                 return "Rust SOCKS5 listener did not enter the running state";
             }
+            prefs.edit().putString(PREF_ENGINE_FINGERPRINT, expectedFingerprint).apply();
             return null;
         } catch (Throwable error) {
             FileLog.e(error);
@@ -232,10 +262,13 @@ public final class VeloraCallProxy {
             return "Настройки сохранены. Новый маршрут включится после завершения звонка и следующего подключения.";
         }
         try {
-            NativeEngine.stop();
             if (isEnabled() || isMessagesProxyActive()) {
                 return ensureStarted();
             }
+            if (NativeEngine.isRunning()) {
+                NativeEngine.stop();
+            }
+            preferences().edit().remove(PREF_ENGINE_FINGERPRINT).apply();
             return null;
         } catch (Throwable error) {
             FileLog.e(error);
