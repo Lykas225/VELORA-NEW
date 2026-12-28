@@ -351,6 +351,10 @@ public class ApplicationLoader extends Application {
             throw new RuntimeException("can't load native libraries " +  Build.CPU_ABI + " lookup folder " + NativeLoader.getAbiFolder());
         }
 
+        // Bring up VELORA's built-in MTProto relay after the native client libraries are ready.
+        // This seeds the local proxy entry without replacing a proxy the user has selected.
+        SharedConfig.seedBuiltinProxy();
+
         new ForegroundDetector(this) {
             @Override
             public void onActivityStarted(Activity activity) {
