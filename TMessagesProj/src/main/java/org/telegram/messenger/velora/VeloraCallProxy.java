@@ -18,11 +18,11 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 /**
- * Optional SOCKS5 transport for private-call media.
+ * Optional SOCKS5 transport for private and group call media.
  *
  * Telegram signaling stays on the normal VELORA connection. When enabled, the
- * native call engine is switched to TCP relay and receives this loopback SOCKS5
- * proxy; it never sends UDP media through a SOCKS5 TCP tunnel.
+ * native call engine receives this loopback SOCKS5 proxy and uses its SOCKS5-aware
+ * ICE/TURN path instead of forcing server endpoints to TCP relay.
  */
 public final class VeloraCallProxy {
     private static final String PREFS = "mainconfig";
@@ -51,6 +51,11 @@ public final class VeloraCallProxy {
             FileLog.e(error);
             return false;
         }
+    }
+
+    /** True when either the dedicated call route or the active message proxy should carry calls. */
+    public static boolean isEnabledForCalls() {
+        return isEnabled() || isMessagesProxyActive();
     }
 
     public static void setEnabled(boolean enabled) {
@@ -248,14 +253,15 @@ public final class VeloraCallProxy {
     public static Instance.Proxy createNativeProxy() {
         // Selecting the Rust SOCKS5 profile for messages also routes call media
         // through the same local listener, without requiring a second toggle.
-        if (!isEnabled() && !isMessagesProxyActive()) {
+        if (!isEnabledForCalls()) {
             return null;
         }
         String error = ensureStarted();
-        if (error != null) {
-            // Fail closed: never silently fall back to direct UDP/P2P when the
-            // user explicitly selected the SOCKS5 route for call media.
-            FileLog.e("VELORA call proxy unavailable; keeping the call on the configured loopback TCP route: " + error);
+        if (error != null || !NativeEngine.isRunning()) {
+            // Do not hand a dead localhost endpoint to tgcalls: that leaves the
+            // call stuck in Connecting. The caller fails the call explicitly.
+            FileLog.e("VELORA call proxy unavailable: " + (error == null ? "SOCKS5 listener is not running" : error));
+            return null;
         }
         return new Instance.Proxy(LOOPBACK, PORT, "", "");
     }

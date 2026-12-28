@@ -152,6 +152,7 @@ public final class Instance {
         public final int maxApiLayer;
         public final boolean enableSm;
         public final String customParameters;
+        public final boolean allowTcp;
 
         public Config(
             double initializationTimeout,
@@ -168,6 +169,26 @@ public final class Instance {
             int maxApiLayer,
             String customParameters
         ) {
+            this(initializationTimeout, receiveTimeout, dataSaving, enableP2p, enableAec, enableNs, enableAgc,
+                    enableCallUpgrade, enableSm, logPath, statsLogPath, maxApiLayer, customParameters, false);
+        }
+
+        public Config(
+            double initializationTimeout,
+            double receiveTimeout,
+            int dataSaving,
+            boolean enableP2p,
+            boolean enableAec,
+            boolean enableNs,
+            boolean enableAgc,
+            boolean enableCallUpgrade,
+            boolean enableSm,
+            String logPath,
+            String statsLogPath,
+            int maxApiLayer,
+            String customParameters,
+            boolean allowTcp
+        ) {
             this.initializationTimeout = initializationTimeout;
             this.receiveTimeout = receiveTimeout;
             this.dataSaving = dataSaving;
@@ -181,6 +202,7 @@ public final class Instance {
             this.maxApiLayer = maxApiLayer;
             this.enableSm = enableSm;
             this.customParameters = customParameters;
+            this.allowTcp = allowTcp;
         }
 
         @Override
@@ -199,6 +221,7 @@ public final class Instance {
                     ", maxApiLayer=" + maxApiLayer +
                     ", enableSm=" + enableSm +
                     ", customParameters=" + customParameters +
+                    ", allowTcp=" + allowTcp +
                     '}';
         }
     }

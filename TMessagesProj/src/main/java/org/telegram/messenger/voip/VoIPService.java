@@ -3296,7 +3296,13 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			}
 			final boolean[] first = new boolean[] { isFirst };
 			final String logFilePath = BuildVars.DEBUG_VERSION ? VoIPHelper.getLogFilePath("voip_" + type + "_" + logId) : VoIPHelper.getLogFilePath(logId, false);
+			final boolean groupProxyRequested = VeloraCallProxy.isEnabledForCalls();
 			final Instance.Proxy groupProxy = VeloraCallProxy.createNativeProxy();
+			if (groupProxyRequested && groupProxy == null) {
+				FileLog.e("VoIPService: built-in SOCKS5 proxy unavailable for group call");
+				callFailed(Instance.ERROR_CONNECTION_SERVICE);
+				return;
+			}
 			tgVoip[type] = NativeInstance.makeGroup(logFilePath, captureDevice[type], type == CAPTURE_DEVICE_SCREEN, type == CAPTURE_DEVICE_CAMERA && SharedConfig.noiseSupression, (ssrc, json) -> {
 				if (type == CAPTURE_DEVICE_CAMERA) {
 					if (conference != null) {
@@ -3714,14 +3720,21 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			final MessagesController messagesController = MessagesController.getInstance(currentAccount);
 			final double initializationTimeout = messagesController.callConnectTimeout / 1000.0;
 			final double receiveTimeout = messagesController.callPacketTimeout / 1000.0;
+			final boolean callProxyRequested = VeloraCallProxy.isEnabledForCalls();
 			final Instance.Proxy callProxy = VeloraCallProxy.createNativeProxy();
+			if (callProxyRequested && callProxy == null) {
+				FileLog.e("VoIPService: built-in SOCKS5 proxy was selected but its listener is unavailable");
+				callFailed(Instance.ERROR_CONNECTION_SERVICE);
+				return;
+			}
 			final int voipDataSaving = convertDataSavingMode(preferences.getInt("VoipDataSaving", VoIPHelper.getDataSavingDefault()));
 			final Instance.ServerConfig serverConfig = Instance.getGlobalServerConfig();
 			final boolean enableAec = !(sysAecAvailable && serverConfig.useSystemAec);
 			final boolean enableNs = !(sysNsAvailable && serverConfig.useSystemNs);
 			final String logFilePath = BuildVars.DEBUG_VERSION ? VoIPHelper.getLogFilePath("voip" + privateCall.id) : VoIPHelper.getLogFilePath("" + privateCall.id, false);
 			final String statsLogFilePath = VoIPHelper.getLogFilePath("" + privateCall.id, true);
-			final Instance.Config config = new Instance.Config(initializationTimeout, receiveTimeout, voipDataSaving, callProxy == null && privateCall.p2p_allowed, enableAec, enableNs, true, false, serverConfig.enableStunMarking, logFilePath, statsLogFilePath, privateCall.protocol.max_layer, privateCall.custom_parameters == null ? "" : privateCall.custom_parameters.data);
+			final boolean allowTcp = true;
+			final Instance.Config config = new Instance.Config(initializationTimeout, receiveTimeout, voipDataSaving, callProxy == null && privateCall.p2p_allowed, enableAec, enableNs, true, false, serverConfig.enableStunMarking, logFilePath, statsLogFilePath, privateCall.protocol.max_layer, privateCall.custom_parameters == null ? "" : privateCall.custom_parameters.data, allowTcp);
 			lastLogFilePath = logFilePath;
 
 			// persistent state
@@ -3730,13 +3743,13 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			// endpoints
 			// A call proxy is a TCP SOCKS5 transport. Signaling stays on tgnet; only
 			// private-call media endpoints use the local native relay.
-			final boolean forceTcp = preferences.getBoolean("dbg_force_tcp_in_calls", false) || callProxy != null;
+			final boolean forceTcp = preferences.getBoolean("dbg_force_tcp_in_calls", false);
 			final int endpointType = forceTcp ? Instance.ENDPOINT_TYPE_TCP_RELAY : Instance.ENDPOINT_TYPE_UDP_RELAY;
 			final Instance.Endpoint[] endpoints = new Instance.Endpoint[privateCall.connections.size()];
 			ArrayList<Long> reflectorIds = new ArrayList<>();
 			for (int i = 0; i < endpoints.length; i++) {
 				final TLRPC.PhoneConnection connection = privateCall.connections.get(i);
-				endpoints[i] = new Instance.Endpoint(connection instanceof TLRPC.TL_phoneConnectionWebrtc, connection.id, connection.ip, connection.ipv6, connection.port, endpointType, connection.peer_tag, connection.turn, connection.stun, connection.username, connection.password, connection.tcp || callProxy != null);
+				endpoints[i] = new Instance.Endpoint(connection instanceof TLRPC.TL_phoneConnectionWebrtc, connection.id, connection.ip, connection.ipv6, connection.port, endpointType, connection.peer_tag, connection.turn, connection.stun, connection.username, connection.password, connection.tcp);
 				if (connection instanceof TLRPC.TL_phoneConnection) {
 					reflectorIds.add(((TLRPC.TL_phoneConnection) connection).id);
 				}
@@ -3752,7 +3765,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 				}
 			}
 			if (callProxy != null) {
-				AndroidUtilities.runOnUIThread(() -> Toast.makeText(VoIPService.this, "Личный звонок подключается через встроенный SOCKS5 TCP-прокси.", Toast.LENGTH_SHORT).show());
+				AndroidUtilities.runOnUIThread(() -> Toast.makeText(VoIPService.this, "Личный звонок подключается через встроенный SOCKS5-прокси.", Toast.LENGTH_SHORT).show());
 			} else if (forceTcp) {
 				AndroidUtilities.runOnUIThread(() -> Toast.makeText(VoIPService.this, "This call uses TCP which will degrade its quality.", Toast.LENGTH_SHORT).show());
 			}
