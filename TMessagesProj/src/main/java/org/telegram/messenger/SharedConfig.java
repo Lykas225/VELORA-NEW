@@ -1539,6 +1539,12 @@ public class SharedConfig {
             if (changed || !seeded) {
                 saveProxyList();
             }
+            // The native listener may have reported ready before this profile was selected.
+            // Apply the saved built-in route here as well, so startup ordering cannot leave it idle.
+            if (activate) {
+                ConnectionsManager.setProxySettings(true, settings);
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
+            }
         } catch (Throwable e) {
             FileLog.e(e);
         }
