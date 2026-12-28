@@ -26,6 +26,7 @@ import org.telegram.messenger.voip.Instance;
 import org.telegram.messenger.voip.NativeInstance;
 import org.telegram.messenger.voip.OpusDred;
 import org.telegram.messenger.voip.VoIPService;
+import org.telegram.messenger.velora.VeloraCallProxy;
 import org.telegram.messenger.voip.VoipAudioManager;
 import org.telegram.messenger.voip.broadcast.BroadcastListenerSession;
 import org.telegram.messenger.voip.broadcast.RtmpStreamVideoSinks;
@@ -318,7 +319,8 @@ public class RtcLivePlayer extends LivePlayer implements AudioManager.OnAudioFoc
                 false,
                 CallAudioDevice.getMediaMode(),
                 GroupCallEngine.isReference(currentAccount),
-                OpusDred.GroupSettings.NONE
+                OpusDred.GroupSettings.NONE,
+                VeloraCallProxy.createNativeProxy()
         );
         final NativeInstance createdInstance = instance;
         instance.setBroadcastStateCallback((playing, isUnified) -> AndroidUtilities.runOnUIThread(() -> {
