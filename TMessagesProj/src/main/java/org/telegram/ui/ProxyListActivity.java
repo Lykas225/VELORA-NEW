@@ -786,8 +786,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         content.addView(tokenField, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(52)));
 
         final AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        builder.setTitle("Cloudflare Worker WSS для звонков");
-        builder.setMessage("Worker используется как TCP-релей для личных аудио- и видеозвонков. Токен хранится локально в настройках приложения.");
+        builder.setTitle("Cloudflare Worker WSS");
+        builder.setMessage("Worker используется как TCP-релей для сообщений и личных аудио- и видеозвонков. Токен хранится локально в настройках приложения.");
         builder.setView(content);
         builder.setPositiveButton("Сохранить", (dialog, which) -> {
             String error = VeloraCallProxy.setWorker(urlField.getText().toString(), tokenField.getText().toString());
@@ -1081,7 +1081,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     } else if (position == veloraLogRow) {
                         textCell.setText("Журнал встроенного прокси", true);
                     } else if (position == veloraCallWorkerRow) {
-                        textCell.setTextAndValue("Cloudflare Worker для звонков", VeloraCallProxy.describeWorker(), true);
+                        textCell.setTextAndValue("Cloudflare Worker WSS", VeloraCallProxy.describeWorker(), true);
                     } else if (position == veloraMessageProxyRow) {
                         textCell.setTextAndValue("Rust SOCKS5 для сообщений", VeloraCallProxy.messageProxyStatus(), true);
                     } else if (position == deleteAllRow) {
