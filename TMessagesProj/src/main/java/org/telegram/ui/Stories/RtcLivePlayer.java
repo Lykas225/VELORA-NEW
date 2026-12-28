@@ -318,7 +318,8 @@ public class RtcLivePlayer extends LivePlayer implements AudioManager.OnAudioFoc
                 false,
                 CallAudioDevice.getMediaMode(),
                 GroupCallEngine.isReference(currentAccount),
-                OpusDred.GroupSettings.NONE
+                OpusDred.GroupSettings.NONE,
+                org.telegram.messenger.velora.VeloraCallProxy.createNativeProxy()
         );
         final NativeInstance createdInstance = instance;
         instance.setBroadcastStateCallback((playing, isUnified) -> AndroidUtilities.runOnUIThread(() -> {

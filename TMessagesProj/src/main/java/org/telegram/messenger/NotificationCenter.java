@@ -295,6 +295,8 @@ public class NotificationCenter {
     public static final int walletTransactionsUpdate = totalEvents++;
     public static final int walletStakingUpdate = totalEvents++;
 
+    public static final int veloraNotesDidUpdate = totalEvents++;
+
     //global
     public static final int activeAccountChanged = totalEvents++;
     public static final int pushMessagesUpdated = totalEvents++;
