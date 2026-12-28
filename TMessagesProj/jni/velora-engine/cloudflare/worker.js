@@ -19,7 +19,7 @@ function allowedTelegramTarget(host, port) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return new Response("VELORA Worker relay", { status: 200 });
     }
@@ -65,7 +65,7 @@ export default {
           reader = socket.readable.getReader();
           server.send(JSON.stringify({ ok: true }));
 
-          (async () => {
+          const socketPump = (async () => {
             try {
               while (!closed) {
                 const { value, done } = await reader.read();
@@ -78,6 +78,7 @@ export default {
               await closeTunnel();
             }
           })();
+          ctx.waitUntil(socketPump);
           return;
         }
 
