@@ -6,6 +6,11 @@ import android.content.SharedPreferences;
 import org.json.JSONObject;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.SharedConfig;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.utils.proxy.ProxySettings;
 import org.telegram.messenger.voip.Instance;
 import org.telegram.messenger.voip.VoIPService;
 
@@ -150,6 +155,61 @@ public final class VeloraCallProxy {
         }
     }
 
+    /** True when VELORA's local SOCKS5 profile is the currently active Telegram proxy. */
+    public static boolean isMessagesProxyActive() {
+        try {
+            SharedConfig.loadProxyList();
+            if (!SharedConfig.isProxyEnabled() || SharedConfig.currentProxy == null) {
+                return false;
+            }
+            ProxySettings settings = SharedConfig.currentProxy.settings;
+            return settings.getType() == ProxySettings.Type.SOCKS5
+                    && LOOPBACK.equals(settings.getAddress())
+                    && settings.getPort() == PORT;
+        } catch (Throwable error) {
+            FileLog.e(error);
+            return false;
+        }
+    }
+
+    /** Adds and activates the local SOCKS5 route for Telegram messages and media transfers. */
+    public static String enableForMessages() {
+        String error = ensureStarted();
+        if (error != null) {
+            return error;
+        }
+        try {
+            SharedConfig.loadProxyList();
+            ProxySettings settings = ProxySettings.builder()
+                    .setType(ProxySettings.Type.SOCKS5)
+                    .setAddress(LOOPBACK)
+                    .setPort(PORT)
+                    .setUser("")
+                    .setPassword("")
+                    .setSecret("")
+                    .build();
+            if (!settings.isValid()) {
+                return "Параметры локального SOCKS5-прокси некорректны";
+            }
+            SharedConfig.ProxyInfo entry = SharedConfig.addProxy(new SharedConfig.ProxyInfo(settings));
+            SharedConfig.currentProxy = entry;
+            SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
+            settings.toSharedPreferences(editor);
+            editor.putBoolean("proxy_enabled", true);
+            editor.apply();
+            ConnectionsManager.setProxySettings(true, settings);
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
+            return null;
+        } catch (Throwable error2) {
+            FileLog.e(error2);
+            return error2.getMessage() == null ? "Не удалось активировать Rust SOCKS5 для сообщений" : error2.getMessage();
+        }
+    }
+
+    public static String messageProxyStatus() {
+        return isMessagesProxyActive() ? "активен" : "нажмите, чтобы включить";
+    }
+
     /** Returns null unless the option is enabled and the native SOCKS5 listener is healthy. */
     public static Instance.Proxy createNativeProxy() {
         if (!isEnabled()) {
@@ -173,7 +233,7 @@ public final class VeloraCallProxy {
         }
         try {
             NativeEngine.stop();
-            if (isEnabled()) {
+            if (isEnabled() || isMessagesProxyActive()) {
                 return ensureStarted();
             }
             return null;

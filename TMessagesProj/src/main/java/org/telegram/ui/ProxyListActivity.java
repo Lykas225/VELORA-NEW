@@ -105,6 +105,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     private int veloraVlessRow;
     private int veloraCallProxyRow;
     private int veloraCallWorkerRow;
+    private int veloraMessageProxyRow;
     private int proxyShadowRow;
     private int rotationRow;
     private int rotationTimeoutRow;
@@ -517,6 +518,14 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 updateRows(true);
             } else if (position == veloraCallWorkerRow) {
                 showVeloraCallWorkerSettings();
+            } else if (position == veloraMessageProxyRow) {
+                String error = VeloraCallProxy.enableForMessages();
+                if (error != null) {
+                    android.widget.Toast.makeText(getParentActivity(), error, android.widget.Toast.LENGTH_LONG).show();
+                } else {
+                    android.widget.Toast.makeText(getParentActivity(), "Сообщения и загрузки переключены на Rust SOCKS5", android.widget.Toast.LENGTH_SHORT).show();
+                }
+                updateRows(true);
             } else if (position == deleteAllRow) {
                 AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
                 builder.setMessage(getString(R.string.DeleteAllProxiesConfirm));
@@ -882,6 +891,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         veloraLogRow = rowCount++;
         veloraCallProxyRow = rowCount++;
         veloraCallWorkerRow = rowCount++;
+        veloraMessageProxyRow = rowCount++;
         proxyShadowRow = rowCount++;
         if (proxyList.size() >= 10) {
             deleteAllRow = rowCount++;
@@ -1072,6 +1082,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                         textCell.setText("Журнал встроенного прокси", true);
                     } else if (position == veloraCallWorkerRow) {
                         textCell.setTextAndValue("Cloudflare Worker для звонков", VeloraCallProxy.describeWorker(), true);
+                    } else if (position == veloraMessageProxyRow) {
+                        textCell.setTextAndValue("Rust SOCKS5 для сообщений", VeloraCallProxy.messageProxyStatus(), true);
                     } else if (position == deleteAllRow) {
                         ThemeBind.textColor(textCell.getTextView(), Theme.key_text_RedRegular);
                         textCell.setText(getString(R.string.DeleteAllProxies), false);
@@ -1171,7 +1183,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == veloraVlessRow || position == veloraLogRow || position == veloraCallProxyRow || position == veloraCallWorkerRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
+            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == veloraVlessRow || position == veloraLogRow || position == veloraCallProxyRow || position == veloraCallWorkerRow || position == veloraMessageProxyRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
         }
 
         @Override
@@ -1235,6 +1247,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 return -12;
             } else if (position == veloraCallWorkerRow) {
                 return -13;
+            } else if (position == veloraMessageProxyRow) {
+                return -14;
             } else if (position >= proxyStartRow && position < proxyEndRow) {
                 return proxyList.get(position - proxyStartRow).hashCode();
             } else {
@@ -1246,7 +1260,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         public int getItemViewType(int position) {
             if (position == useProxyShadowRow || position == proxyShadowRow) {
                 return VIEW_TYPE_SHADOW;
-            } else if (position == proxyAddRow || position == veloraVlessRow || position == veloraLogRow || position == veloraCallWorkerRow || position == deleteAllRow) {
+            } else if (position == proxyAddRow || position == veloraVlessRow || position == veloraLogRow || position == veloraCallWorkerRow || position == veloraMessageProxyRow || position == deleteAllRow) {
                 return VIEW_TYPE_TEXT_SETTING;
             } else if (position == useProxyRow || position == rotationRow || position == veloraCallProxyRow) {
                 return VIEW_TYPE_TEXT_CHECK;
