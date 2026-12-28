@@ -7,13 +7,19 @@ import android.content.Context;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.widget.EditText;
+import android.widget.Toast;
 
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.Utilities;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 
 import java.text.DateFormat;
 import java.util.Date;
+import java.io.File;
 import java.util.List;
 
 /** Initial native UI for VELORA's encrypted, on-device notes and edit history. */
@@ -140,6 +146,91 @@ public final class VeloraVaultUi {
                 })
                 .setNegativeButton("Отмена", null)
                 .show();
+    }
+
+
+    /** Saves a text, caption, or already-cached media message into the encrypted notes vault. */
+    public static void saveMessageAsNote(BaseFragment fragment, MessageObject message) {
+        Activity activity = activity(fragment);
+        if (activity == null || message == null || message.messageOwner == null || message.isEphemeral()) {
+            return;
+        }
+        final int account = fragment.getCurrentAccount();
+        final VeloraVaultStorage storage = VeloraVaultStorage.getInstance(account);
+        final TLRPC.Message owner = message.messageOwner;
+        final TLRPC.MessageMedia media = owner.media;
+        final String text = owner.message != null ? owner.message
+                : (message.messageText != null ? message.messageText.toString() : "");
+        final String entities = VeloraVaultStorage.encodeEntities(owner.entities);
+        String mediaKind = VeloraVaultStorage.MEDIA_NONE;
+        String mimeType = "";
+        int mediaSize = 0;
+        TLRPC.Document document = null;
+        if (media instanceof TLRPC.TL_messageMediaPhoto) {
+            mediaKind = VeloraVaultStorage.MEDIA_PHOTO;
+        } else if (media instanceof TLRPC.TL_messageMediaDocument) {
+            document = media.document;
+            if (document != null) {
+                mimeType = document.mime_type != null ? document.mime_type : "";
+                mediaSize = (int) Math.min(Integer.MAX_VALUE, Math.max(0L, document.size));
+                if (MessageObject.isRoundVideoDocument(document)) {
+                    mediaKind = VeloraVaultStorage.MEDIA_ROUND;
+                } else if (MessageObject.isVoiceDocument(document)) {
+                    mediaKind = VeloraVaultStorage.MEDIA_VOICE;
+                } else if (MessageObject.isStickerDocument(document)) {
+                    mediaKind = VeloraVaultStorage.MEDIA_STICKER;
+                } else if (MessageObject.isGifDocument(document, owner.grouped_id != 0)) {
+                    mediaKind = VeloraVaultStorage.MEDIA_GIF;
+                } else if (MessageObject.isVideoDocument(document)) {
+                    mediaKind = VeloraVaultStorage.MEDIA_VIDEO;
+                } else if (MessageObject.isMusicDocument(document)) {
+                    mediaKind = VeloraVaultStorage.MEDIA_AUDIO;
+                } else {
+                    mediaKind = VeloraVaultStorage.MEDIA_DOCUMENT;
+                }
+            }
+        } else if (media instanceof TLRPC.TL_messageMediaGeo || media instanceof TLRPC.TL_messageMediaVenue) {
+            mediaKind = VeloraVaultStorage.MEDIA_GEO;
+        } else if (media instanceof TLRPC.TL_messageMediaContact) {
+            mediaKind = VeloraVaultStorage.MEDIA_CONTACT;
+        } else if (media instanceof TLRPC.TL_messageMediaPoll) {
+            mediaKind = VeloraVaultStorage.MEDIA_POLL;
+        }
+
+        if (TextUtils.isEmpty(text) && media == null) {
+            Toast.makeText(activity, "В сообщении нет текста или вложения для сохранения.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String resolvedKind = mediaKind;
+        final String resolvedMime = mimeType;
+        final int resolvedSize = mediaSize;
+        final String serializedMedia = VeloraVaultStorage.encodeMedia(media);
+        final long groupedId = owner.grouped_id;
+        final Activity hostActivity = activity;
+        Utilities.globalQueue.postRunnable(() -> {
+            String localMediaPath = "";
+            if (!TextUtils.isEmpty(resolvedKind) && media != null) {
+                String sourcePath = owner.attachPath != null ? owner.attachPath : "";
+                File source = !TextUtils.isEmpty(sourcePath) ? new File(sourcePath) : null;
+                if (source == null || !source.isFile()) {
+                    File cached = FileLoader.getInstance(account).getPathToMessage(owner);
+                    if (cached != null && cached.isFile()) {
+                        source = cached;
+                    }
+                }
+                if (source != null && source.isFile()) {
+                    localMediaPath = storage.copyFileToNotesMedia(source.getAbsolutePath(), null, "velora_note", null);
+                }
+            }
+            VeloraVaultStorage.DossierNote saved = storage.createRichStandaloneNote(
+                    text, entities, false, resolvedKind, localMediaPath, "", serializedMedia,
+                    "", resolvedMime, 0, resolvedSize, 0, 0, groupedId
+            );
+            if (saved != null) {
+                AndroidUtilities.runOnUIThread(() ->
+                        Toast.makeText(hostActivity, "Сохранено в локальные заметки.", Toast.LENGTH_SHORT).show());
+            }
+        });
     }
 
     public static void showEditHistory(BaseFragment fragment, MessageObject message) {

@@ -35110,18 +35110,7 @@ public class ChatActivity extends BaseFragment implements
             }
 
             case OPTION_VELORA_SAVE_MESSAGE: {
-                MessageObject target = selectedObject;
-                if (target != null) {
-                    String text = target.messageOwner != null && target.messageOwner.message != null
-                            ? target.messageOwner.message
-                            : (target.messageText != null ? target.messageText.toString() : "");
-                    String entities = target.messageOwner != null
-                            ? VeloraVaultStorage.encodeEntities(target.messageOwner.entities) : "";
-                    VeloraVaultStorage.getInstance(currentAccount).createRichStandaloneNote(
-                            text, entities, false, VeloraVaultStorage.MEDIA_NONE,
-                            "", "", "", "", "", 0, 0, 0, 0, 0L
-                    );
-                }
+                VeloraVaultUi.saveMessageAsNote(this, selectedObject);
                 break;
             }
             case OPTION_VELORA_MESSAGE_NOTE: {
