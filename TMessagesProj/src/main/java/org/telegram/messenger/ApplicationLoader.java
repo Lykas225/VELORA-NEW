@@ -8,6 +8,8 @@
 
 package org.telegram.messenger;
 
+import org.telegram.messenger.velora.VeloraVaultStorage;
+
 import org.telegram.messenger.simbinding.SimBindController;
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -264,6 +266,8 @@ public class ApplicationLoader extends Application {
                 FeedReports.resume(a);
             }
         }
+
+        VeloraVaultStorage.warmupAllAccountsAsync();
 
         ApplicationLoader app = (ApplicationLoader) ApplicationLoader.applicationContext;
         app.initPushServices();

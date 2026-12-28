@@ -65,6 +65,7 @@ import org.telegram.messenger.voip.GroupCallMessagesController;
 import org.telegram.messenger.voip.VoIPDebugToSend;
 import org.telegram.messenger.voip.VoIPPreNotificationService;
 import org.telegram.messenger.voip.VoIPService;
+import org.telegram.messenger.velora.VeloraVaultStorage;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.NativeByteBuffer;
 import org.telegram.tgnet.RequestDelegate;
@@ -14334,6 +14335,7 @@ public class MessagesController extends BaseController implements NotificationCe
         getUserConfig().clearConfig();
         FeedReports.loggedOut(currentAccount);
         SharedPrefsHelper.cleanupAccount(currentAccount);
+        VeloraVaultStorage.wipeAccount(currentAccount);
 
         boolean shouldHandle = true;
         ArrayList<NotificationCenter.NotificationCenterDelegate> observers = getNotificationCenter().getObservers(NotificationCenter.appDidLogout);
@@ -17698,7 +17700,11 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
 
-                MessageObject.getDialogId(message);
+                long editDialogId = MessageObject.getDialogId(message);
+                if (VeloraVaultStorage.isEditHistoryEnabled()) {
+                    TLRPC.Message previousMessage = getMessagesStorage().getMessage(editDialogId, message.id);
+                    VeloraVaultStorage.getInstance(currentAccount).commitEdit(editDialogId, message.id, previousMessage, message, true);
+                }
 
                 ConcurrentHashMap<Long, Integer> read_max = message.out ? dialogs_read_outbox_max : dialogs_read_inbox_max;
                 Integer value = read_max.get(message.dialog_id);

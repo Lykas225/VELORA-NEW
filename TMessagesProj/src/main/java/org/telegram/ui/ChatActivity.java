@@ -209,6 +209,8 @@ import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.messenger.utils.tlutils.TLKeyboardHelper;
 import org.telegram.messenger.utils.tlutils.TlUtils;
 import org.telegram.messenger.voip.VoIPService;
+import org.telegram.messenger.velora.VeloraVaultStorage;
+import org.telegram.messenger.velora.VeloraVaultUi;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
@@ -1302,6 +1304,12 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_SEND_MONEY = 117;
     public final static int OPTION_STOP_LIVE_LOCATION = 118;
     public final static int OPTION_GIFT_ONCHAIN_OFFER_DECLINE = 119;
+    public final static int OPTION_VELORA_MESSAGE_NOTE = 120;
+    public final static int OPTION_VELORA_CHAT_NOTE = 121;
+    public final static int OPTION_VELORA_EDIT_HISTORY = 122;
+    public final static int OPTION_VELORA_NOTES_LIST = 123;
+    public final static int OPTION_VELORA_VAULT_SETTINGS = 124;
+    public final static int OPTION_VELORA_SAVE_MESSAGE = 125;
 
     private final static int[] allowedNotificationsDuringChatListAnimations = new int[]{
             NotificationCenter.messagesRead,
@@ -35100,6 +35108,42 @@ public class ChatActivity extends BaseFragment implements
                 undoView.showWithAction(0, UndoView.ACTION_MESSAGE_COPIED, null);
                 break;
             }
+
+            case OPTION_VELORA_SAVE_MESSAGE: {
+                MessageObject target = selectedObject;
+                if (target != null) {
+                    String text = target.messageOwner != null && target.messageOwner.message != null
+                            ? target.messageOwner.message
+                            : (target.messageText != null ? target.messageText.toString() : "");
+                    String entities = target.messageOwner != null
+                            ? VeloraVaultStorage.encodeEntities(target.messageOwner.entities) : "";
+                    VeloraVaultStorage.getInstance(currentAccount).createRichStandaloneNote(
+                            text, entities, false, VeloraVaultStorage.MEDIA_NONE,
+                            "", "", "", "", "", 0, 0, 0, 0, 0L
+                    );
+                }
+                break;
+            }
+            case OPTION_VELORA_MESSAGE_NOTE: {
+                VeloraVaultUi.showMessageNote(this, selectedObject, this::updateVisibleRows);
+                break;
+            }
+            case OPTION_VELORA_CHAT_NOTE: {
+                VeloraVaultUi.showChatNote(this, getDialogId(), this::updateVisibleRows);
+                break;
+            }
+            case OPTION_VELORA_EDIT_HISTORY: {
+                VeloraVaultUi.showEditHistory(this, selectedObject);
+                break;
+            }
+            case OPTION_VELORA_NOTES_LIST: {
+                VeloraVaultUi.showNotesList(this);
+                break;
+            }
+            case OPTION_VELORA_VAULT_SETTINGS: {
+                VeloraVaultUi.showStorageSettings(this);
+                break;
+            }
             case OPTION_SAVE_TO_GALLERY: {
                 if (Build.VERSION.SDK_INT >= 23 && (Build.VERSION.SDK_INT <= 28 || BuildVars.NO_SCOPED_STORAGE) && getParentActivity().checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
                     getParentActivity().requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 4);
@@ -41186,6 +41230,15 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void didPressTime(ChatMessageCell cell) {
+            MessageObject message = cell != null ? cell.getMessageObject() : null;
+            if (message != null && message.messageOwner != null) {
+                VeloraVaultStorage.DossierNote note = VeloraVaultStorage.getInstance(currentAccount)
+                        .getDossierNoteRecord(message.getDialogId(), message.getId());
+                if (note != null) {
+                    VeloraVaultUi.showMessageNote(ChatActivity.this, message, ChatActivity.this::updateVisibleRows);
+                    return;
+                }
+            }
             createUndoView();
             if (undoView == null) {
                 return;
@@ -47405,6 +47458,35 @@ public class ChatActivity extends BaseFragment implements
                     icons.add(R.drawable.menu_gift);
                 }
             }
+
+            if (selectedObject != null && selectedObject.messageOwner != null && !selectedObject.isEphemeral()) {
+                VeloraVaultStorage vault = VeloraVaultStorage.getInstance(currentAccount);
+                VeloraVaultStorage.DossierNote note = vault.getDossierNoteRecord(selectedObject.getDialogId(), selectedObject.getId());
+                items.add(note == null ? "Добавить локальную заметку" : "Открыть локальную заметку");
+                options.add(OPTION_VELORA_MESSAGE_NOTE);
+                icons.add(note == null ? R.drawable.msg_edit : R.drawable.msg_saved);
+                items.add("Сохранить текст в заметки");
+                options.add(OPTION_VELORA_SAVE_MESSAGE);
+                icons.add(R.drawable.msg_saved);
+
+                if (vault.hasEditHistory(selectedObject.getDialogId(), selectedObject.getId())) {
+                    items.add("История изменений");
+                    options.add(OPTION_VELORA_EDIT_HISTORY);
+                    icons.add(R.drawable.msg_recent);
+                }
+            }
+            if (currentEncryptedChat == null && chatMode != MODE_SCHEDULED) {
+                items.add("Заметка к чату");
+                options.add(OPTION_VELORA_CHAT_NOTE);
+                icons.add(R.drawable.msg_edit);
+            }
+            items.add("Все локальные заметки");
+            options.add(OPTION_VELORA_NOTES_LIST);
+            icons.add(R.drawable.msg_saved);
+            items.add("Настройки локального хранилища");
+            options.add(OPTION_VELORA_VAULT_SETTINGS);
+            icons.add(R.drawable.msg_settings);
+
             if (message.canDeleteMessage(chatMode == MODE_SCHEDULED, currentChat) && (threadMessageObjects == null || !threadMessageObjects.contains(message)) && !(message != null && message.messageOwner != null && message.messageOwner.action instanceof TLRPC.TL_messageActionTopicCreate)) {
                 items.add(LocaleController.getString(chatMode == MODE_SAVED && threadMessageId != getUserConfig().getClientUserId() ? R.string.Remove : R.string.Delete));
                 options.add(OPTION_DELETE);

@@ -59,6 +59,7 @@ import org.telegram.messenger.utils.tlutils.AmountUtils;
 import org.telegram.messenger.utils.tlutils.TLKeyboardHelper;
 import org.telegram.messenger.utils.tlutils.TlUtils;
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.messenger.velora.VeloraVaultStorage;
 import org.telegram.tgnet.NativeByteBuffer;
 import org.telegram.tgnet.RequestDelegate;
 import org.telegram.tgnet.SerializedData;
@@ -1509,6 +1510,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     private void revertEditingMessageObject(MessageObject object) {
+        if (object != null) {
+            VeloraVaultStorage.getInstance(currentAccount).clearPendingEdit(object.getDialogId(), object.getId());
+        }
         object.cancelEditing = true;
         object.messageOwner.media = object.previousMedia;
         object.messageOwner.message = object.previousMessage;
@@ -3106,6 +3110,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 messageObject.editingMessageEntities = newMsg.entities;
                 path = newMsg.attachPath;
             } else {
+                if (VeloraVaultStorage.isEditHistoryEnabled() && peer != 0 && newMsg.id != 0) {
+                    VeloraVaultStorage.getInstance(currentAccount).stagePendingEditIfAbsent(peer, newMsg.id, newMsg);
+                }
                 messageObject.previousMedia = newMsg.media;
                 messageObject.previousMessage = newMsg.message;
                 messageObject.previousMessageEntities = newMsg.entities;
