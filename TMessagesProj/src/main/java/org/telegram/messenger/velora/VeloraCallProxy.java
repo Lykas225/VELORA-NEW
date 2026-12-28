@@ -130,12 +130,16 @@ public final class VeloraCallProxy {
         JSONObject config = new JSONObject();
         config.put("listen_host", LOOPBACK);
         config.put("listen_port", PORT);
-        config.put("allow_direct", true);
-        config.put("direct_fallback", true);
 
         String url = workerUrl();
         String token = preferences().getString(PREF_WORKER_TOKEN, "");
-        if (url != null && !url.trim().isEmpty() && token != null && !token.trim().isEmpty()) {
+        boolean workerConfigured = url != null && !url.trim().isEmpty()
+                && token != null && !token.trim().isEmpty();
+        // When the user configures a Worker, never silently send call media
+        // directly if the Worker rejects a destination or becomes unavailable.
+        config.put("allow_direct", !workerConfigured);
+        config.put("direct_fallback", false);
+        if (workerConfigured) {
             config.put("worker_url", url.trim());
             config.put("worker_token", token.trim());
         }
