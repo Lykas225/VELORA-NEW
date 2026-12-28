@@ -246,7 +246,9 @@ public final class VeloraCallProxy {
 
     /** Returns null unless the option is enabled and the native SOCKS5 listener is healthy. */
     public static Instance.Proxy createNativeProxy() {
-        if (!isEnabled()) {
+        // Selecting the Rust SOCKS5 profile for messages also routes call media
+        // through the same local listener, without requiring a second toggle.
+        if (!isEnabled() && !isMessagesProxyActive()) {
             return null;
         }
         String error = ensureStarted();
