@@ -251,8 +251,9 @@ public final class VeloraCallProxy {
         }
         String error = ensureStarted();
         if (error != null) {
-            FileLog.e("VELORA call proxy: " + error);
-            return null;
+            // Fail closed: never silently fall back to direct UDP/P2P when the
+            // user explicitly selected the SOCKS5 route for call media.
+            FileLog.e("VELORA call proxy unavailable; keeping the call on the configured loopback TCP route: " + error);
         }
         return new Instance.Proxy(LOOPBACK, PORT, "", "");
     }
