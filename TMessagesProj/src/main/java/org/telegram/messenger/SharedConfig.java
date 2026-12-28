@@ -1548,7 +1548,8 @@ public class SharedConfig {
         return settings != null
                 && settings.getType() == ProxySettings.Type.MTPROTO
                 && VeloraProxy.HOST.equals(settings.getAddress())
-                && VeloraProxy.clientSecret().equals(settings.getSecret());
+                && (VeloraProxy.clientSecret().equals(settings.getSecret())
+                    || VeloraProxy.legacyClientSecret().equals(settings.getSecret()));
     }
 
     /** One-time defaults for VELORA: automatic switching between proxies is on. */
