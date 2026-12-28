@@ -126,19 +126,3 @@ async fn send_reply(client: &mut TcpStream, reply: u8) -> Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn parses_ipv4_destination() {
-        let mut client = TcpStream::connect("127.0.0.1:0").await;
-        assert!(client.is_err());
-    }
-
-    #[test]
-    fn formats_ipv4_and_ipv6_addresses() {
-        assert_eq!(Ipv4Addr::new(149, 154, 167, 50).to_string(), "149.154.167.50");
-        assert_eq!(Ipv6Addr::LOCALHOST.to_string(), "::1");
-    }
-}
