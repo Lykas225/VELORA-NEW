@@ -64,14 +64,18 @@ public final class VeloraVaultUi {
     }
 
     public static void showNotesList(BaseFragment fragment) {
-        showNotesList(fragment, "");
+        showNotesList(fragment, "", VeloraVaultStorage.FILTER_ALL);
     }
 
     private static void showNotesList(BaseFragment fragment, String query) {
+        showNotesList(fragment, query, VeloraVaultStorage.FILTER_ALL);
+    }
+
+    private static void showNotesList(BaseFragment fragment, String query, int filter) {
         Activity activity = activity(fragment);
         if (activity == null) return;
         VeloraVaultStorage storage = VeloraVaultStorage.getInstance(fragment.getCurrentAccount());
-        List<VeloraVaultStorage.DossierNote> notes = storage.searchNotes(query, VeloraVaultStorage.FILTER_ALL);
+        List<VeloraVaultStorage.DossierNote> notes = storage.searchNotes(query, filter);
         String[] labels = new String[notes.size()];
         for (int i = 0; i < notes.size(); i++) {
             VeloraVaultStorage.DossierNote note = notes.get(i);
@@ -86,10 +90,40 @@ public final class VeloraVaultUi {
                 .setTitle(TextUtils.isEmpty(query) ? "Локальные заметки" : "Поиск заметок")
                 .setItems(labels, (dialog, which) -> showNoteActions(fragment, notes.get(which)))
                 .setPositiveButton("Новая заметка", (dialog, which) -> showStandaloneEditor(fragment, null))
-                .setNeutralButton("Поиск", (dialog, which) -> showSearchDialog(fragment))
+                .setNeutralButton("Фильтр и поиск", (dialog, which) -> showNoteFilterDialog(fragment, query))
                 .setNegativeButton("Закрыть", null);
         if (notes.isEmpty()) builder.setMessage(TextUtils.isEmpty(query) ? "Пока нет сохранённых заметок." : "Ничего не найдено.");
         fragment.showDialog(builder.create());
+    }
+
+
+    private static void showNoteFilterDialog(BaseFragment fragment, String query) {
+        Activity activity = activity(fragment);
+        if (activity == null) return;
+        String[] labels = {
+                "Поиск", "Все заметки", "К заметкам сообщений", "Отдельные записи",
+                "Со спойлером", "Медиа", "Файлы", "Голосовые"
+        };
+        int[] filters = {
+                VeloraVaultStorage.FILTER_ALL,
+                VeloraVaultStorage.FILTER_MESSAGES,
+                VeloraVaultStorage.FILTER_STANDALONE,
+                VeloraVaultStorage.FILTER_SPOILER,
+                VeloraVaultStorage.FILTER_MEDIA,
+                VeloraVaultStorage.FILTER_FILES,
+                VeloraVaultStorage.FILTER_VOICE
+        };
+        new AlertDialog.Builder(activity)
+                .setTitle("Фильтр заметок")
+                .setItems(labels, (dialog, which) -> {
+                    if (which == 0) {
+                        showSearchDialog(fragment);
+                    } else {
+                        showNotesList(fragment, query, filters[which - 1]);
+                    }
+                })
+                .setNegativeButton("Закрыть", null)
+                .show();
     }
 
     private static void showSearchDialog(BaseFragment fragment) {
