@@ -122,14 +122,21 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             third_party/tg-ws-proxy-rs/target
-          key: tgws-rust-${{ runner.os }}-${{ hashFiles('third_party/tg-ws-proxy-rs/Cargo.lock') }}
-          restore-keys: tgws-rust-${{ runner.os }}-
+            TMessagesProj/jni/velora-engine/target
+          key: velora-rust-${{ runner.os }}-${{ hashFiles('third_party/tg-ws-proxy-rs/Cargo.lock', 'TMessagesProj/jni/velora-engine/Cargo.toml') }}
+          restore-keys: velora-rust-${{ runner.os }}-
 
       - name: Build tg-ws-proxy native library
         env:
           ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/27.2.12479018
         shell: bash
         run: ./tools/build-tgws-native.sh
+
+      - name: Build VELORA Rust engine
+        env:
+          ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/27.2.12479018
+        shell: bash
+        run: ./tools/build-velora-engine.sh
 
       - name: Fetch Xray core (libv2ray)
         env:
