@@ -13,7 +13,7 @@ use tokio_tungstenite::{
     MaybeTlsStream, WebSocketStream,
 };
 
-type WorkerSocket = WebSocketStream<MaybeTlsStream<TcpStream>>;
+pub type WorkerSocket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 
 #[derive(Deserialize)]
 struct ConnectAck {
