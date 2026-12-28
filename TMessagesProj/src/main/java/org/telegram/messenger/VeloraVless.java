@@ -91,6 +91,36 @@ public class VeloraVless {
         return prefs().getString(PREF_LINK, null) != null;
     }
 
+    public static String activeRaw() {
+        return prefs().getString(PREF_LINK, null);
+    }
+
+    /** Throws IllegalArgumentException with a readable message when the text is not a usable VLESS server. */
+    public static void validateRaw(String raw) {
+        parse(raw);
+    }
+
+    private static String maskHost(String host) {
+        if (host == null) {
+            return "";
+        }
+        return host.length() > 9 ? host.substring(0, 2) + "…" + host.substring(host.length() - 6) : host;
+    }
+
+    /** A display name that never contains e-mail addresses or the server's full host name. */
+    public static String nameOf(String raw) {
+        try {
+            final Server s = parse(raw);
+            String label = s.label == null ? "" : s.label.replaceAll("\\S+@\\S+", "").replaceAll("§\\s*\\d*", "").trim();
+            if (label.length() > 28) {
+                label = label.substring(0, 28);
+            }
+            return label.isEmpty() ? "сервер " + maskHost(s.host) : label;
+        } catch (Throwable e) {
+            return "сервер";
+        }
+    }
+
     public static synchronized int port() {
         return activePort;
     }
@@ -327,12 +357,63 @@ public class VeloraVless {
         }
     }
 
+    private static String resolveQuiet(String host) {
+        try {
+            for (InetAddress a : InetAddress.getAllByName(host)) {
+                if (a instanceof Inet4Address) {
+                    return a.getHostAddress();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return host;
+    }
+
+    /** Delay through the given server in ms, or -1. Blocking (several seconds): call off the UI thread. */
+    public static long measureRaw(String raw) {
+        try {
+            final Server server = parse(raw);
+            final JSONObject config = new JSONObject(buildConfig(server, resolveQuiet(server.host), DEFAULT_PORT));
+            config.put("inbounds", new JSONArray());
+            synchronized (VeloraVless.class) {
+                initEnv();
+            }
+            return Libv2ray.measureOutboundDelay(config.toString(), "https://www.gstatic.com/generate_204");
+        } catch (Throwable e) {
+            return -1;
+        }
+    }
+
+    private static int healthTick;
+    private static int healthFailures;
+    private static volatile boolean healthProbeBusy;
+
     private static final Runnable WATCHDOG = new Runnable() {
         @Override
         public void run() {
             try {
                 if (!isConfigured()) {
                     return;
+                }
+                healthTick++;
+                if (isRunning() && healthTick % 2 == 0 && !healthProbeBusy) {
+                    healthProbeBusy = true;
+                    new Thread(() -> {
+                        try {
+                            if (measureDelay() < 0) {
+                                healthFailures++;
+                                VeloraProxy.log("vless: health probe failed (" + healthFailures + ")");
+                                if (healthFailures >= 2) {
+                                    healthFailures = 0;
+                                    VeloraServers.failover();
+                                }
+                            } else {
+                                healthFailures = 0;
+                            }
+                        } finally {
+                            healthProbeBusy = false;
+                        }
+                    }, "velora-vless-health").start();
                 }
                 if (!isRunning()) {
                     VeloraProxy.log("vless: watchdog sees a stopped tunnel, restarting");
@@ -477,30 +558,28 @@ public class VeloraVless {
                     final int port = port();
                     AndroidUtilities.runOnUIThread(() -> SharedConfig.syncVlessProxy(savedPort, port, false));
                 }
+                VeloraServers.autoRefreshIfStale();
             }, "velora-vless-start").start();
         } catch (Throwable e) {
             VeloraProxy.log("vless: autoStart failed: " + e);
         }
     }
 
-    /** Validates and stores a link/JSON, starts the tunnel and selects its proxy entry. */
+    /** Accepts a vless:// link, several links, a subscription URL or sing-box JSON. Returns an error text or null. */
     public static String importConfig(String raw, Callback callback) {
-        final Server server;
-        try {
-            server = parse(raw);
-        } catch (IllegalArgumentException e) {
-            return e.getMessage();
-        } catch (Throwable e) {
-            return "Не удалось разобрать конфигурацию";
-        }
+        return VeloraServers.importText(raw, callback);
+    }
+
+    /** Makes the given server the active one: stores it, (re)starts the tunnel, selects the proxy entry. */
+    public static void activate(String raw, boolean select, Callback callback) {
         final int oldPort = prefs().getInt(PREF_PORT, 0);
         prefs().edit().putString(PREF_LINK, raw.trim()).putString(PREF_IP, "").apply();
         new Thread(() -> {
             final boolean ok = start();
             AndroidUtilities.runOnUIThread(() -> {
                 if (ok) {
-                    final SharedConfig.ProxyInfo info = SharedConfig.syncVlessProxy(oldPort, port(), true);
-                    if (info != null) {
+                    final SharedConfig.ProxyInfo info = SharedConfig.syncVlessProxy(oldPort, port(), select);
+                    if (info != null && select) {
                         ConnectionsManager.setProxySettings(true, info.settings);
                     }
                 }
@@ -508,8 +587,19 @@ public class VeloraVless {
                     callback.onFinished(ok, ok ? "Туннель запущен: " + describe() : "Не удалось запустить туннель, подробности в журнале");
                 }
             });
-        }, "velora-vless-import").start();
-        return null;
+        }, "velora-vless-activate").start();
+    }
+
+    /** Same as activate() but synchronous, for failover from a background thread. */
+    public static boolean activateBlocking(String raw) {
+        final int oldPort = prefs().getInt(PREF_PORT, 0);
+        prefs().edit().putString(PREF_LINK, raw.trim()).putString(PREF_IP, "").apply();
+        final boolean ok = start();
+        if (ok) {
+            final int port = port();
+            AndroidUtilities.runOnUIThread(() -> SharedConfig.syncVlessProxy(oldPort, port, false));
+        }
+        return ok;
     }
 
     /** Stops the tunnel and forgets the stored link. */

@@ -15,6 +15,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.VeloraIconSchedule;
 import org.telegram.messenger.VeloraRoute;
+import org.telegram.messenger.VeloraServers;
 import org.telegram.messenger.VeloraUpdater;
 import org.telegram.messenger.VeloraVless;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -39,7 +40,7 @@ public class VeloraSettingsActivity extends BaseFragment {
     private ListAdapter adapter;
 
     private int rowCount;
-    private int connHeaderRow, routeRow, testRow, proxiesRow, rotationRow, connInfoRow;
+    private int connHeaderRow, routeRow, testRow, proxiesRow, serversRow, rotationRow, connInfoRow;
     private int lookHeaderRow, iconRow, lookShadowRow;
     private int voiceHeaderRow, voiceRow, voiceInfoRow;
     private int updHeaderRow, versionRow, updateRow, updInfoRow;
@@ -54,6 +55,7 @@ public class VeloraSettingsActivity extends BaseFragment {
         routeRow = rowCount++;
         testRow = rowCount++;
         proxiesRow = rowCount++;
+        serversRow = rowCount++;
         rotationRow = rowCount++;
         connInfoRow = rowCount++;
         lookHeaderRow = rowCount++;
@@ -121,6 +123,8 @@ public class VeloraSettingsActivity extends BaseFragment {
                 runTest();
             } else if (position == proxiesRow) {
                 presentFragment(new ProxyListActivity());
+            } else if (position == serversRow) {
+                presentFragment(new VeloraServersActivity());
             } else if (position == rotationRow) {
                 SharedConfig.proxyRotationEnabled = !SharedConfig.proxyRotationEnabled;
                 SharedConfig.saveConfig();
@@ -355,6 +359,8 @@ public class VeloraSettingsActivity extends BaseFragment {
                         cell.setText("Проверить соединение", true);
                     } else if (position == proxiesRow) {
                         cell.setText("Прокси и VLESS-туннель", true);
+                    } else if (position == serversRow) {
+                        cell.setTextAndValue("Серверы VLESS и подписка", String.valueOf(VeloraServers.list().size()), true);
                     } else if (position == versionRow) {
                         cell.setTextAndValue("Версия", "сборка " + VeloraUpdater.currentBuild(), true);
                     } else if (position == updateRow) {
