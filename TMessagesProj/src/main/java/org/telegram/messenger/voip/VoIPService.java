@@ -3755,7 +3755,12 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			// A call proxy is a TCP SOCKS5 transport. Signaling stays on tgnet; only
 			// private-call media endpoints use the local native relay.
 			final boolean forceTcp = preferences.getBoolean("dbg_force_tcp_in_calls", false);
-			final int endpointType = forceTcp ? Instance.ENDPOINT_TYPE_TCP_RELAY : Instance.ENDPOINT_TYPE_UDP_RELAY;
+			// SOCKS5 only transports TCP. Keep UDP relay endpoints for the direct route,
+			// but select Telegram's TCP relay endpoints whenever a SOCKS5 proxy is attached.
+			// Otherwise ICE sends UDP media outside the SOCKS tunnel and calls can remain
+			// stuck at Connecting on networks where direct UDP is blocked.
+			final boolean useTcpRelay = forceTcp || callProxy != null;
+			final int endpointType = useTcpRelay ? Instance.ENDPOINT_TYPE_TCP_RELAY : Instance.ENDPOINT_TYPE_UDP_RELAY;
 			final Instance.Endpoint[] endpoints = new Instance.Endpoint[privateCall.connections.size()];
 			ArrayList<Long> reflectorIds = new ArrayList<>();
 			for (int i = 0; i < endpoints.length; i++) {
