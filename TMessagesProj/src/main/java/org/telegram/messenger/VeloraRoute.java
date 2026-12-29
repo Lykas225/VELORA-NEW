@@ -59,6 +59,16 @@ public class VeloraRoute {
         }
     }
 
+    private static String socksProbe(String host, int port, int timeoutMs) {
+        final long start = System.currentTimeMillis();
+        try (Socket socket = new Socket(new java.net.Proxy(java.net.Proxy.Type.SOCKS, new InetSocketAddress(VeloraVless.HOST, VeloraVless.port())))) {
+            socket.connect(new InetSocketAddress(host, port), timeoutMs);
+            return "доступен (" + (System.currentTimeMillis() - start) + " мс)";
+        } catch (Throwable e) {
+            return "недоступен";
+        }
+    }
+
     /** Runs the checks on a background thread and reports on the UI thread. No secrets are included. */
     public static void runDiagnostics(int account, Result result) {
         new Thread(() -> {
@@ -78,6 +88,10 @@ public class VeloraRoute {
                 try {
                     builtin = NativeProxy.load() && NativeProxy.nativeIsRunning();
                 } catch (Throwable ignored) {
+                }
+                if (VeloraVless.isConfigured() && VeloraVless.isRunning()) {
+                    sb.append("Звонки и видеозвонки: ").append("VLESS".equals(routeKind()) ? "через туннель VLESS (TCP)" : "туннель не выбран как маршрут").append('\n');
+                    sb.append("Telegram через туннель (SOCKS5, TCP): ").append(socksProbe("149.154.167.51", 443, 8000)).append('\n');
                 }
                 sb.append("Встроенный прокси: ").append(builtin ? "запущен" : "не запущен").append('\n');
                 sb.append("Прямой доступ к серверу Telegram: ").append(tcpProbe("149.154.167.51", 443, 3000)).append('\n');

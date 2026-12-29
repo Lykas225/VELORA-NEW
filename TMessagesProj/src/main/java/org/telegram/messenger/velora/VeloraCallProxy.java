@@ -9,6 +9,9 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.VeloraProxy;
+import org.telegram.messenger.VeloraRoute;
+import org.telegram.messenger.VeloraVless;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.utils.proxy.ProxySettings;
 import org.telegram.messenger.voip.Instance;
@@ -246,6 +249,16 @@ public final class VeloraCallProxy {
 
     /** Returns null unless the option is enabled and the native SOCKS5 listener is healthy. */
     public static Instance.Proxy createNativeProxy() {
+        // When messages already go through the VLESS tunnel, call media uses the same tunnel: its local
+        // SOCKS5 endpoint accepts the TCP relay connections the call engine opens (no UDP is tunnelled).
+        try {
+            if (VeloraVless.isConfigured() && VeloraVless.isRunning() && "VLESS".equals(VeloraRoute.routeKind())) {
+                VeloraProxy.log("calls: media goes through the VLESS tunnel (SOCKS5 " + VeloraVless.HOST + ":" + VeloraVless.port() + ", TCP)");
+                return new Instance.Proxy(VeloraVless.HOST, VeloraVless.port(), "", "");
+            }
+        } catch (Throwable error) {
+            FileLog.e(error);
+        }
         if (!isEnabled()) {
             return null;
         }
