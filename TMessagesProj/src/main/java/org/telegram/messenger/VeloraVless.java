@@ -296,7 +296,7 @@ public class VeloraVless {
         final JSONObject direct = new JSONObject().put("tag", "direct").put("protocol", "freedom");
 
         return new JSONObject()
-                .put("log", new JSONObject().put("loglevel", "warning"))
+                .put("log", new JSONObject().put("loglevel", "warning").put("access", "none").put("error", xrayLogPath()))
                 .put("inbounds", new JSONArray().put(inbound))
                 .put("outbounds", new JSONArray().put(proxy).put(direct))
                 .toString();
@@ -460,11 +460,53 @@ public class VeloraVless {
         activePort = 0;
     }
 
+    private static volatile boolean autoStarting;
+
+    /** After the tunnel is up, make Telegram drop its failed attempts and connect through it right away. */
+    static void reconnectAll() {
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                final SharedConfig.ProxyInfo current = SharedConfig.currentProxy;
+                if (current != null && SharedConfig.isProxyEnabled() && "VLESS".equals(VeloraRoute.routeKind())) {
+                    ConnectionsManager.setProxySettings(true, current.settings);
+                }
+                for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                    if (UserConfig.getInstance(a).isClientActivated()) {
+                        ConnectionsManager.getInstance(a).checkConnection();
+                    }
+                }
+            } catch (Throwable e) {
+                VeloraProxy.log("vless: reconnect failed: " + e);
+            }
+        }, 400);
+    }
+
+    private static String xrayLogPath() {
+        try {
+            final File dir = new File(ApplicationLoader.applicationContext.getFilesDir(), "xray");
+            dir.mkdirs();
+            final File log = new File(dir, "error.log");
+            if (log.length() > 100 * 1024) {
+                log.delete();
+            }
+            return log.getAbsolutePath();
+        } catch (Throwable e) {
+            return "none";
+        }
+    }
+
     /** Called early at app start: brings the tunnel up in the background if a link is stored. */
     public static void autoStart() {
         try {
             if (!isConfigured()) {
                 return;
+            }
+            synchronized (VeloraVless.class) {
+                // ConnectionsManager.init runs once per account: start the tunnel only once
+                if (autoStarting || controller != null) {
+                    return;
+                }
+                autoStarting = true;
             }
             final int savedPort = prefs().getInt(PREF_PORT, 0);
             if (savedPort > 0) {
@@ -472,10 +514,15 @@ public class VeloraVless {
                 SharedConfig.syncVlessProxy(savedPort, savedPort, false);
             }
             new Thread(() -> {
-                final boolean ok = start();
-                if (ok) {
-                    final int port = port();
-                    AndroidUtilities.runOnUIThread(() -> SharedConfig.syncVlessProxy(savedPort, port, false));
+                try {
+                    final boolean ok = start();
+                    if (ok) {
+                        final int port = port();
+                        AndroidUtilities.runOnUIThread(() -> SharedConfig.syncVlessProxy(savedPort, port, false));
+                        reconnectAll();
+                    }
+                } finally {
+                    autoStarting = false;
                 }
             }, "velora-vless-start").start();
         } catch (Throwable e) {

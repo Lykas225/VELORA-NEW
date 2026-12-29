@@ -59,13 +59,20 @@ public class VeloraRoute {
         }
     }
 
-    private static String socksProbe(String host, int port, int timeoutMs) {
+    /** Real end-to-end check: an HTTPS request to a Telegram host through the tunnel's SOCKS5. */
+    private static String socksProbe(String url, int timeoutMs) {
         final long start = System.currentTimeMillis();
-        try (Socket socket = new Socket(new java.net.Proxy(java.net.Proxy.Type.SOCKS, new InetSocketAddress(VeloraVless.HOST, VeloraVless.port())))) {
-            socket.connect(new InetSocketAddress(host, port), timeoutMs);
-            return "доступен (" + (System.currentTimeMillis() - start) + " мс)";
+        try {
+            final java.net.Proxy proxy = new java.net.Proxy(java.net.Proxy.Type.SOCKS, new InetSocketAddress(VeloraVless.HOST, VeloraVless.port()));
+            final java.net.HttpURLConnection connection = (java.net.HttpURLConnection) new java.net.URL(url).openConnection(proxy);
+            connection.setConnectTimeout(timeoutMs);
+            connection.setReadTimeout(timeoutMs);
+            connection.setRequestMethod("HEAD");
+            connection.setInstanceFollowRedirects(false);
+            final int code = connection.getResponseCode();
+            return "ответил " + code + " (" + (System.currentTimeMillis() - start) + " мс)";
         } catch (Throwable e) {
-            return "недоступен";
+            return "нет ответа (" + e.getClass().getSimpleName() + ")";
         }
     }
 
@@ -91,7 +98,7 @@ public class VeloraRoute {
                 }
                 if (VeloraVless.isConfigured() && VeloraVless.isRunning()) {
                     sb.append("Звонки и видеозвонки: ").append("VLESS".equals(routeKind()) ? "через туннель VLESS (TCP)" : "туннель не выбран как маршрут").append('\n');
-                    sb.append("Telegram через туннель (SOCKS5, TCP): ").append(socksProbe("149.154.167.51", 443, 8000)).append('\n');
+                    sb.append("Сайт Telegram через туннель: ").append(socksProbe("https://core.telegram.org/", 9000)).append('\n');
                 }
                 sb.append("Встроенный прокси: ").append(builtin ? "запущен" : "не запущен").append('\n');
                 sb.append("Прямой доступ к серверу Telegram: ").append(tcpProbe("149.154.167.51", 443, 3000)).append('\n');

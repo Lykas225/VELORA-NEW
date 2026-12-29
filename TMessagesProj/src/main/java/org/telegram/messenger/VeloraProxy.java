@@ -350,6 +350,10 @@ public final class VeloraProxy {
             if (!crash.isEmpty()) {
                 sb.append("\n--- last Java crash ---\n").append(crash).append('\n');
             }
+            final String xray = readTail(dir == null ? null : new File(dir, "xray/error.log"), 3000);
+            if (!xray.isEmpty()) {
+                sb.append("\n--- xray ---\n").append(redact(xray)).append('\n');
+            }
             sb.append("\n--- log (newest at the bottom) ---\n");
             sb.append(readTail(dir == null ? null : new File(dir, LOG_FILE), 6000));
         } catch (Throwable e) {
