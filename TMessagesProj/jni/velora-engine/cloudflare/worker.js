@@ -61,6 +61,10 @@ export default {
             { hostname: payload.host, port: Number(payload.port) },
             { allowHalfOpen: true, secureTransport: "off" }
           );
+          // Do not report SOCKS5 CONNECT success until the upstream TCP socket
+          // has actually opened. socket.opened rejects if the destination fails.
+          await socket.opened;
+          if (closed) return;
           writer = socket.writable.getWriter();
           reader = socket.readable.getReader();
           server.send(JSON.stringify({ ok: true }));

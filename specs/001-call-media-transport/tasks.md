@@ -15,10 +15,12 @@
 - [x] Add a Rust unit test for listener task exit state.
 - [x] Correct call proxy setting labels for private and group calls.
 - [x] Correct the Worker fallback comment to match the enforced no-fallback behavior.
+- [x] Await the Cloudflare TCP socket's `opened` promise before acknowledging SOCKS5 CONNECT.
 
 ## Verification
 
 - [ ] Run Rust unit tests.
+- [ ] Verify Worker syntax and exercise both successful and rejected upstream TCP opens.
 - [ ] Verify the signed Android release workflow.
 - [ ] Test private audio and video calls on a physical Samsung device.
 - [ ] Test group audio and video calls on a physical Samsung device.

@@ -20,6 +20,7 @@ As a VELORA user, I want private and group audio/video calls to use the configur
 - **FR-004 — Explicit Worker routing:** When a Cloudflare Worker is configured, direct fallback remains disabled. A rejected Worker tunnel must not silently bypass the selected route.
 - **FR-005 — Transport safety:** SOCKS5 call media continues to use TCP; UDP/STUN are not sent through a SOCKS5 TCP tunnel. Telegram signaling and media encryption remain unchanged.
 - **FR-006 — Honest UI:** Settings must describe the call proxy as applying to private and group calls.
+- **FR-007 — Confirmed upstream:** The Worker sends a positive SOCKS5 CONNECT acknowledgement only after Cloudflare's outbound TCP socket reports `opened`. A destination connection failure must be returned as an error, not acknowledged as a successful tunnel.
 
 ## Acceptance criteria
 
@@ -29,6 +30,7 @@ As a VELORA user, I want private and group audio/video calls to use the configur
 4. The enabled route remains loopback-only and Worker failures do not trigger direct fallback when a Worker is configured.
 5. The call proxy setting text identifies both private and group calls.
 6. CI builds the signed Android release. This is build verification only; it does not replace real-device call testing.
+7. The Worker sends `ok: true` only after `socket.opened` resolves; a rejected upstream connection never receives a successful SOCKS5 reply.
 
 ## Out of scope
 

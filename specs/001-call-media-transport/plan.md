@@ -14,6 +14,7 @@ The Rust engine previously reported running when its global slot contained an En
 4. Retire a stale runtime before starting a replacement listener.
 5. Add a Rust unit test for listener-task exit state.
 6. Correct UI labels and comments so they describe the call proxy and Worker fallback behavior accurately.
+7. Await Cloudflare `socket.opened` before sending the Worker's successful tunnel acknowledgement.
 
 ## Constraints
 
@@ -25,6 +26,7 @@ The Rust engine previously reported running when its global slot contained an En
 ## Verification
 
 - Run Rust unit tests with `cargo test --manifest-path TMessagesProj/jni/velora-engine/Cargo.toml`.
+- Verify Worker syntax and confirm upstream-open failures return a negative acknowledgement before SOCKS5 success.
 - Run the existing Android release workflow.
 - On a physical Samsung device, test private audio, private video, group audio, and group video with the Worker enabled and disabled.
 - Capture redacted VoIP/Rust relay logs for any remaining connecting state.
