@@ -510,7 +510,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                         VeloraCallProxy.setEnabled(false);
                         android.widget.Toast.makeText(getParentActivity(), "Не удалось включить TCP-прокси звонков: " + error, android.widget.Toast.LENGTH_LONG).show();
                     } else {
-                        android.widget.Toast.makeText(getParentActivity(), "TCP-прокси для личных звонков включён", android.widget.Toast.LENGTH_SHORT).show();
+                        android.widget.Toast.makeText(getParentActivity(), "TCP-прокси для звонков включён", android.widget.Toast.LENGTH_SHORT).show();
                     }
                 } else {
                     android.widget.Toast.makeText(getParentActivity(), "Новые звонки будут использовать обычное UDP-соединение", android.widget.Toast.LENGTH_SHORT).show();
@@ -787,7 +787,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
 
         final AlertDialog.Builder builder = new AlertDialog.Builder(context);
         builder.setTitle("Cloudflare Worker WSS");
-        builder.setMessage("Worker используется как TCP-релей для сообщений и личных аудио- и видеозвонков. Токен хранится локально в настройках приложения.");
+        builder.setMessage("Worker используется как TCP-релей для сообщений, личных и групповых аудио- и видеозвонков. Токен хранится локально в настройках приложения.");
         builder.setView(content);
         builder.setPositiveButton("Сохранить", (dialog, which) -> {
             String error = VeloraCallProxy.setWorker(urlField.getText().toString(), tokenField.getText().toString());
@@ -1104,7 +1104,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     } else if (position == rotationRow) {
                         checkCell.setTextAndCheck(getString(R.string.UseProxyRotation), SharedConfig.proxyRotationEnabled, true);
                     } else if (position == veloraCallProxyRow) {
-                        checkCell.setTextAndCheck("TCP-прокси для личных звонков", VeloraCallProxy.isEnabled(), true);
+                        checkCell.setTextAndCheck("TCP-прокси для звонков (личных и групповых)", VeloraCallProxy.isEnabled(), true);
                     }
                     break;
                 }

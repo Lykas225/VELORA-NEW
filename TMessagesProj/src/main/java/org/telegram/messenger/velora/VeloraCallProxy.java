@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 /**
- * Optional SOCKS5 transport for private-call media.
+ * Optional SOCKS5 transport for private and group call media.
  *
  * Telegram signaling stays on the normal VELORA connection. When enabled, the
  * native call engine is switched to TCP relay and receives this loopback SOCKS5
@@ -123,8 +123,9 @@ public final class VeloraCallProxy {
     }
 
     /**
-     * Starts the loopback SOCKS5 relay. Direct TCP is retained as a fallback if
-     * an optional Worker is unavailable, so a failed Worker does not disable calls.
+     * Starts the loopback SOCKS5 relay. Without a Worker, direct TCP is allowed.
+     * With a Worker configured, direct fallback is deliberately disabled so
+     * a failed or rejected Worker tunnel cannot silently bypass the chosen route.
      */
     private static String buildEngineConfig() throws Exception {
         JSONObject config = new JSONObject();

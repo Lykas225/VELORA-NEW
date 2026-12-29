@@ -10,7 +10,10 @@ use jni::{
 };
 use std::{
     ptr,
-    sync::{Arc, Mutex, OnceLock},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex, OnceLock,
+    },
     time::Duration,
 };
 use tokio::{
@@ -22,6 +25,17 @@ use tokio::{
 struct EngineRuntime {
     runtime: Runtime,
     shutdown: watch::Sender<bool>,
+    listener_running: Arc<AtomicBool>,
+}
+
+// The runtime handle can outlive its listener task after a fatal accept error.
+// Track the task itself so nativeIsRunning() never reports a stale engine as healthy.
+struct ListenerGuard(Arc<AtomicBool>);
+
+impl Drop for ListenerGuard {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
 }
 
 static ENGINE: OnceLock<Mutex<Option<EngineRuntime>>> = OnceLock::new();
@@ -35,8 +49,17 @@ fn start_engine(config: EngineConfig) -> Result<(), String> {
     let mut slot = engine_slot()
         .lock()
         .map_err(|_| "Engine state lock is poisoned".to_owned())?;
-    if slot.is_some() {
-        return Ok(());
+    if let Some(engine) = slot.as_ref() {
+        if engine.listener_running.load(Ordering::Acquire) {
+            return Ok(());
+        }
+    }
+
+    // A listener task may have exited while its Tokio runtime handle remained
+    // stored. Retire that stale runtime before binding a replacement listener.
+    if let Some(stale_engine) = slot.take() {
+        let _ = stale_engine.shutdown.send(true);
+        stale_engine.runtime.shutdown_timeout(Duration::from_secs(2));
     }
 
     let runtime = Builder::new_multi_thread()
@@ -58,7 +81,10 @@ fn start_engine(config: EngineConfig) -> Result<(), String> {
     let config = Arc::new(config);
     let (shutdown_tx, mut shutdown_rx) = watch::channel(false);
 
+    let listener_running = Arc::new(AtomicBool::new(true));
+    let task_listener_running = Arc::clone(&listener_running);
     runtime.spawn(async move {
+        let _listener_guard = ListenerGuard(task_listener_running);
         loop {
             tokio::select! {
                 changed = shutdown_rx.changed() => {
@@ -89,6 +115,7 @@ fn start_engine(config: EngineConfig) -> Result<(), String> {
     *slot = Some(EngineRuntime {
         runtime,
         shutdown: shutdown_tx,
+        listener_running,
     });
     eprintln!("VELORA Rust engine listening on {actual_address}");
     Ok(())
@@ -104,7 +131,14 @@ fn stop_engine() {
 }
 
 fn running() -> bool {
-    engine_slot().lock().map(|slot| slot.is_some()).unwrap_or(false)
+    engine_slot()
+        .lock()
+        .map(|slot| {
+            slot.as_ref()
+                .map(|engine| engine.listener_running.load(Ordering::Acquire))
+                .unwrap_or(false)
+        })
+        .unwrap_or(false)
 }
 
 fn java_string(env: &mut JNIEnv, value: &str) -> jstring {
@@ -175,5 +209,15 @@ mod tests {
         config.worker_url = Some("https://worker.example".to_owned());
         config.worker_token = Some("example-token".to_owned());
         assert!(config.validate().is_err());
+    }
+
+    #[test]
+    fn listener_guard_marks_task_inactive_when_it_exits() {
+        let running = Arc::new(AtomicBool::new(true));
+        {
+            let _guard = ListenerGuard(Arc::clone(&running));
+            assert!(running.load(Ordering::Acquire));
+        }
+        assert!(!running.load(Ordering::Acquire));
     }
 }
