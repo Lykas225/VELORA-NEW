@@ -245,15 +245,21 @@ public final class VeloraCallProxy {
         return isMessagesProxyActive() ? "активен" : "нажмите, чтобы включить";
     }
 
-    /** Returns null unless the option is enabled and the native SOCKS5 listener is healthy. */
+    /**
+     * Returns null only when call proxying is disabled.
+     *
+     * If startup fails while the user has enabled this route, still return the
+     * loopback proxy descriptor. The native call engine will then fail the
+     * proxied media path instead of silently falling back to unproxied P2P/UDP
+     * and bypassing the selected Worker route.
+     */
     public static Instance.Proxy createNativeProxy() {
         if (!isEnabled()) {
             return null;
         }
         String error = ensureStarted();
         if (error != null) {
-            FileLog.e("VELORA call proxy: " + error);
-            return null;
+            FileLog.e("VELORA call proxy: " + error + " (failing closed; direct media fallback is disabled)");
         }
         return new Instance.Proxy(LOOPBACK, PORT, "", "");
     }

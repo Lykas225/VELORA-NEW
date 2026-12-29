@@ -15,6 +15,7 @@ The Rust engine previously reported running when its global slot contained an En
 5. Add a Rust unit test for listener-task exit state.
 6. Correct UI labels and comments so they describe the call proxy and Worker fallback behavior accurately.
 7. Await Cloudflare `socket.opened` before sending the Worker's successful tunnel acknowledgement.
+8. Make enabled call proxy routing fail closed when the local listener cannot start, preventing a null descriptor from silently enabling direct P2P/UDP.
 
 ## Constraints
 
@@ -34,4 +35,5 @@ The Rust engine previously reported running when its global slot contained an En
 ## Risks
 
 - This change fixes stale listener health and restart behavior; it may not be the only cause of an individual call failure.
+- Fail-closed startup behavior preserves the selected route but will cause a call to fail until the local relay starts; the user must be shown the underlying error through logs/support diagnostics.
 - CI success proves compilation/packaging, not media connectivity.

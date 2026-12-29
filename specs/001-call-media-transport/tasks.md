@@ -16,6 +16,7 @@
 - [x] Correct call proxy setting labels for private and group calls.
 - [x] Correct the Worker fallback comment to match the enforced no-fallback behavior.
 - [x] Await the Cloudflare TCP socket's `opened` promise before acknowledging SOCKS5 CONNECT.
+- [x] Prevent an enabled but unavailable local call relay from silently returning a null proxy and falling back to direct media.
 
 ## Verification
 
@@ -26,3 +27,4 @@
 - [ ] Test group audio and video calls on a physical Samsung device.
 - [ ] Test both direct TCP and configured Cloudflare Worker routes.
 - [ ] Confirm failures are visible in redacted logs and do not remain falsely reported as connected.
+- [ ] Verify on-device that local relay startup failures do not fall back to unproxied UDP media.
