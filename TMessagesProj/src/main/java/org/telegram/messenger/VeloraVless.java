@@ -11,6 +11,9 @@ import org.json.JSONObject;
 import org.telegram.tgnet.ConnectionsManager;
 
 import java.io.File;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.InputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -39,6 +42,7 @@ public class VeloraVless {
     private static CoreController controller;
     private static int activePort;
     private static boolean envReady;
+    private static String runningRaw;
 
     public interface Callback {
         void onFinished(boolean success, String message);
@@ -380,25 +384,104 @@ public class VeloraVless {
         }
     }
 
-    private static String resolve(String host) {
-        // The Go resolver inside the core has no system DNS on Android, so give it an IP.
+    private static final Pattern IPV4 = Pattern.compile("^\\d{1,3}(\\.\\d{1,3}){3}$");
+
+    private static String maskIp(String ip) {
+        if (ip == null) {
+            return "нет";
+        }
+        final String[] parts = ip.split("\\.");
+        return parts.length == 4 ? parts[0] + "." + parts[1] + ".*.*" : ip;
+    }
+
+    /** DNS-over-HTTPS by IP address: immune to the provider rewriting plain DNS answers. */
+    private static String dohLookup(String host) {
+        final String[] endpoints = {
+                "https://1.1.1.1/dns-query?name=" + host + "&type=A",
+                "https://8.8.8.8/resolve?name=" + host + "&type=A"
+        };
+        for (String url : endpoints) {
+            try {
+                final HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+                connection.setConnectTimeout(4000);
+                connection.setReadTimeout(4000);
+                connection.setRequestProperty("Accept", "application/dns-json");
+                if (connection.getResponseCode() != 200) {
+                    continue;
+                }
+                final StringBuilder sb = new StringBuilder();
+                try (InputStream in = connection.getInputStream()) {
+                    final byte[] buffer = new byte[4096];
+                    int n;
+                    while ((n = in.read(buffer)) > 0 && sb.length() < 100_000) {
+                        sb.append(new String(buffer, 0, n, "UTF-8"));
+                    }
+                }
+                final JSONArray answers = new JSONObject(sb.toString()).optJSONArray("Answer");
+                if (answers != null) {
+                    for (int k = 0; k < answers.length(); k++) {
+                        final JSONObject answer = answers.getJSONObject(k);
+                        if (answer.optInt("type") == 1 && IPV4.matcher(answer.optString("data")).matches()) {
+                            return answer.getString("data");
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static String systemLookup(String host) {
         try {
-            final InetAddress[] all = InetAddress.getAllByName(host);
-            for (InetAddress a : all) {
+            for (InetAddress a : InetAddress.getAllByName(host)) {
                 if (a instanceof Inet4Address) {
-                    prefs().edit().putString(PREF_IP, a.getHostAddress()).apply();
                     return a.getHostAddress();
                 }
             }
-            if (all.length > 0) {
-                prefs().edit().putString(PREF_IP, all[0].getHostAddress()).apply();
-                return all[0].getHostAddress();
-            }
-        } catch (Throwable e) {
-            VeloraProxy.log("vless: dns failed for server, using cached address: " + e);
+        } catch (Throwable ignored) {
         }
+        return null;
+    }
+
+    private static String resolve(String host) {
+        // The Go resolver inside the core has no system DNS on Android, so give it an IP.
+        if (IPV4.matcher(host).matches()) {
+            return host;
+        }
+        final String doh = dohLookup(host);
+        final String system = systemLookup(host);
+        if (doh != null && system != null && !doh.equals(system)) {
+            VeloraProxy.log("vless: system DNS answered " + maskIp(system) + " but DoH answered " + maskIp(doh) + ", using DoH");
+        }
+        final String ip = doh != null ? doh : system;
+        if (ip != null) {
+            prefs().edit().putString(PREF_IP, ip).apply();
+            return ip;
+        }
+        VeloraProxy.log("vless: no DNS answer for the server, using the cached address");
         final String cached = prefs().getString(PREF_IP, null);
-        return cached != null ? cached : host;
+        return cached != null && !cached.isEmpty() ? cached : host;
+    }
+
+    /** One line for the self test: do the system DNS and DoH agree about the server address? */
+    public static String dnsReport() {
+        try {
+            final String raw = prefs().getString(PREF_LINK, null);
+            if (raw == null) {
+                return "нет сервера";
+            }
+            final String host = parse(raw).host;
+            if (IPV4.matcher(host).matches()) {
+                return "адрес сервера задан числом";
+            }
+            final String doh = dohLookup(host);
+            final String system = systemLookup(host);
+            final String verdict = doh == null || system == null ? "" : doh.equals(system) ? " — совпадают" : " — РАЗНЫЕ: провайдер подменяет DNS";
+            return "система " + maskIp(system) + ", DoH " + maskIp(doh) + verdict;
+        } catch (Throwable e) {
+            return "не удалось проверить";
+        }
     }
 
     private static void initEnv() {
@@ -427,6 +510,9 @@ public class VeloraVless {
             if (raw == null) {
                 return false;
             }
+            if (controller != null && controller.getIsRunning() && raw.equals(runningRaw)) {
+                return true; // already up with exactly this server: do not tear the tunnel down again
+            }
             stopInternal();
             final Server server = parse(raw);
             final int port = choosePort();
@@ -436,6 +522,7 @@ public class VeloraVless {
             controller = Libv2ray.newCoreController(HANDLER);
             controller.startLoop(config, 0); // 0: no TUN, we expose a local SOCKS5 only
             activePort = port;
+            runningRaw = raw;
             prefs().edit().putInt(PREF_PORT, port).apply();
             VeloraProxy.log("vless: tunnel up on " + HOST + ":" + port + " (" + server.security + "/" + server.network + ")");
             AndroidUtilities.runOnUIThread(VeloraVless::armWatchdog);
@@ -457,6 +544,7 @@ public class VeloraVless {
             VeloraProxy.log("vless: stop failed: " + e);
         }
         controller = null;
+        runningRaw = null;
         activePort = 0;
     }
 
