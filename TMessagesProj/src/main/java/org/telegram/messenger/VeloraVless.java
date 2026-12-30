@@ -38,6 +38,8 @@ public class VeloraVless {
 
     private static CoreController controller;
     private static int activePort;
+    // Raw config currently owned by the live controller; prevents duplicate autoStart/watchdog restarts.
+    private static String activeLink;
     private static boolean envReady;
 
     public interface Callback {
@@ -427,6 +429,18 @@ public class VeloraVless {
             if (raw == null) {
                 return false;
             }
+            // autoStart(), watchdog and manual import can overlap. Keep a healthy controller
+            // when it already owns this exact config instead of tearing down active traffic.
+            if (controller != null && activePort > 0 && raw.equals(activeLink)) {
+                try {
+                    if (controller.getIsRunning()) {
+                        VeloraProxy.log("vless: start skipped, same config is already running on " + HOST + ":" + activePort);
+                        return true;
+                    }
+                } catch (Throwable ignored) {
+                    // A controller that cannot report its state is treated as unhealthy below.
+                }
+            }
             stopInternal();
             final Server server = parse(raw);
             final int port = choosePort();
@@ -436,6 +450,7 @@ public class VeloraVless {
             controller = Libv2ray.newCoreController(HANDLER);
             controller.startLoop(config, 0); // 0: no TUN, we expose a local SOCKS5 only
             activePort = port;
+            activeLink = raw;
             prefs().edit().putInt(PREF_PORT, port).apply();
             VeloraProxy.log("vless: tunnel up on " + HOST + ":" + port + " (" + server.security + "/" + server.network + ")");
             AndroidUtilities.runOnUIThread(VeloraVless::armWatchdog);
@@ -444,6 +459,7 @@ public class VeloraVless {
             VeloraProxy.log("vless: start FAILED: " + e);
             controller = null;
             activePort = 0;
+            activeLink = null;
             return false;
         }
     }
@@ -458,6 +474,7 @@ public class VeloraVless {
         }
         controller = null;
         activePort = 0;
+        activeLink = null;
     }
 
     /** Called early at app start: brings the tunnel up in the background if a link is stored. */
