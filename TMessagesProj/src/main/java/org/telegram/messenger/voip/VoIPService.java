@@ -3761,7 +3761,12 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			// stuck at Connecting on networks where direct UDP is blocked.
 			final boolean useTcpRelay = forceTcp || callProxy != null;
 			final int endpointType = useTcpRelay ? Instance.ENDPOINT_TYPE_TCP_RELAY : Instance.ENDPOINT_TYPE_UDP_RELAY;
-			final Instance.Endpoint[] endpoints = new Instance.Endpoint[privateCall.connections.size()];
+			// Free public STUN fallback for private calls. STUN only assists direct
+			// UDP connectivity; it is not a TURN relay and cannot bypass restrictive NAT.
+			// Keep it off SOCKS5/TCP-only routes.
+			final boolean addPublicStun = callProxy == null;
+			final int telegramEndpointCount = privateCall.connections.size();
+			final Instance.Endpoint[] endpoints = new Instance.Endpoint[telegramEndpointCount + (addPublicStun ? 1 : 0)];
 			ArrayList<Long> reflectorIds = new ArrayList<>();
 			for (int i = 0; i < telegramEndpointCount; i++) {
 				final TLRPC.PhoneConnection connection = privateCall.connections.get(i);
@@ -3769,6 +3774,12 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 				if (connection instanceof TLRPC.TL_phoneConnection) {
 					reflectorIds.add(((TLRPC.TL_phoneConnection) connection).id);
 				}
+			}
+			if (addPublicStun) {
+				endpoints[telegramEndpointCount] = new Instance.Endpoint(
+						true, 0L, "stun.l.google.com", "", 19302,
+						Instance.ENDPOINT_TYPE_UDP_RELAY, null, false, true, "", "", false
+				);
 			}
 			if (!reflectorIds.isEmpty()) {
 				Collections.sort(reflectorIds);
