@@ -73,7 +73,7 @@ jobs:
         id: checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 200
           submodules: recursive
 
       - name: Sync official Telegram Android 13.5.0 source
