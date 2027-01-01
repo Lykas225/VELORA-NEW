@@ -7,6 +7,8 @@ import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -16,6 +18,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.velora.VeloraTurnConfig;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -67,6 +71,7 @@ public class VeloraSettingsFragment extends BaseFragment {
     private static final int ID_CACHE = 113;
     private static final int ID_EXPORT = 114;
     private static final int ID_RESET = 115;
+    private static final int ID_TURN_CONFIG = 116;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -175,6 +180,9 @@ public class VeloraSettingsFragment extends BaseFragment {
                 Toast.makeText(context, LocaleController.getString(R.string.VeloraExportDone), Toast.LENGTH_SHORT).show();
                 break;
             }
+            case ID_TURN_CONFIG:
+                showTurnConfigDialog(context);
+                break;
             case ID_RESET:
                 VeloraConfig.resetAll(context);
                 VeloraApplier.apply(context);
@@ -213,6 +221,68 @@ public class VeloraSettingsFragment extends BaseFragment {
 
     private void showSoon(Context context) {
         Toast.makeText(context, LocaleController.getString(R.string.VeloraSoon), Toast.LENGTH_SHORT).show();
+    }
+
+    private void showTurnConfigDialog(Context context) {
+        LinearLayout form = new LinearLayout(context);
+        form.setOrientation(LinearLayout.VERTICAL);
+        int horizontal = AndroidUtilities.dp(24);
+        form.setPadding(horizontal, AndroidUtilities.dp(8), horizontal, 0);
+
+        EditText host = new EditText(context);
+        host.setSingleLine(true);
+        host.setHint("TURN host (например, free.expressturn.com)");
+        host.setText(VeloraTurnConfig.getHost());
+        form.addView(host, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(48)));
+
+        EditText port = new EditText(context);
+        port.setSingleLine(true);
+        port.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        port.setHint("Порт (3478)");
+        port.setText(String.valueOf(VeloraTurnConfig.getPort()));
+        form.addView(port, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(48)));
+
+        EditText username = new EditText(context);
+        username.setSingleLine(true);
+        username.setHint("TURN username");
+        username.setText(VeloraTurnConfig.getUsername());
+        form.addView(username, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(48)));
+
+        EditText password = new EditText(context);
+        password.setSingleLine(true);
+        password.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setHint("TURN password");
+        form.addView(password, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(48)));
+
+        AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle("TURN для личных звонков")
+                .setView(form)
+                .setPositiveButton(LocaleController.getString(R.string.Save), (d, which) -> {
+                    String error = VeloraTurnConfig.save(host.getText().toString(),
+                            port.getText().toString(), username.getText().toString(),
+                            password.getText().toString());
+                    if (error != null) {
+                        Toast.makeText(context, error, Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(context,
+                                "TURN сохранён. Он будет использован в следующем личном звонке.",
+                                Toast.LENGTH_LONG).show();
+                        updateItems(true);
+                    }
+                })
+                .setNeutralButton("Удалить", (d, which) -> {
+                    VeloraTurnConfig.clear();
+                    Toast.makeText(context, "TURN-настройки удалены.", Toast.LENGTH_SHORT).show();
+                    updateItems(true);
+                })
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .create();
+        dialog.show();
     }
 
     // ---------- Список ----------
@@ -286,6 +356,10 @@ public class VeloraSettingsFragment extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 11, LocaleController.getString(R.string.VeloraCacheInfo), null));
 
         items.add(new ItemInner(VIEW_TYPE_HEADER, 12, LocaleController.getString(R.string.VeloraSectionAbout), null));
+        items.add(new ItemInner(VIEW_TYPE_TEXT, ID_TURN_CONFIG, "TURN для личных звонков",
+                VeloraTurnConfig.isConfigured() ? VeloraTurnConfig.describe() : "не настроен"));
+        items.add(new ItemInner(VIEW_TYPE_SHADOW, 14,
+                "Дополнительный TURN relay используется только в личных звонках по прямому UDP-маршруту. Учётные данные хранятся зашифрованными на устройстве.", null));
         items.add(new ItemInner(VIEW_TYPE_TEXT, ID_EXPORT, LocaleController.getString(R.string.VeloraExport), null));
         items.add(new ItemInner(VIEW_TYPE_TEXT, ID_RESET, LocaleController.getString(R.string.VeloraReset), null));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 13, LocaleController.getString(R.string.VeloraAboutInfo), null));

@@ -121,6 +121,7 @@ import org.telegram.messenger.StatsController;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.velora.VeloraCallProxy;
+import org.telegram.messenger.velora.VeloraTurnConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.XiaomiUtilities;
 import org.telegram.messenger.utils.tlutils.TlUtils;
@@ -3765,8 +3766,12 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			// UDP connectivity; it is not a TURN relay and cannot bypass restrictive NAT.
 			// Keep it off SOCKS5/TCP-only routes.
 			final boolean addPublicStun = callProxy == null;
+			// A user-configured TURN server is an additional ICE relay candidate.
+			// It is only injected on the direct UDP route; SOCKS5 is TCP-only.
+			final boolean addCustomTurn = callProxy == null && !forceTcp && VeloraTurnConfig.isConfigured();
 			final int telegramEndpointCount = privateCall.connections.size();
-			final Instance.Endpoint[] endpoints = new Instance.Endpoint[telegramEndpointCount + (addPublicStun ? 1 : 0)];
+			final Instance.Endpoint[] endpoints = new Instance.Endpoint[telegramEndpointCount
+					+ (addPublicStun ? 1 : 0) + (addCustomTurn ? 1 : 0)];
 			ArrayList<Long> reflectorIds = new ArrayList<>();
 			for (int i = 0; i < telegramEndpointCount; i++) {
 				final TLRPC.PhoneConnection connection = privateCall.connections.get(i);
@@ -3775,11 +3780,21 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 					reflectorIds.add(((TLRPC.TL_phoneConnection) connection).id);
 				}
 			}
+			int nextEndpoint = telegramEndpointCount;
 			if (addPublicStun) {
-				endpoints[telegramEndpointCount] = new Instance.Endpoint(
+				endpoints[nextEndpoint++] = new Instance.Endpoint(
 						true, 0L, "stun.l.google.com", "", 19302,
 						Instance.ENDPOINT_TYPE_UDP_RELAY, null, false, true, "", "", false
 				);
+			}
+			if (addCustomTurn) {
+				Instance.Endpoint customTurn = VeloraTurnConfig.createEndpoint();
+				if (customTurn != null) {
+					endpoints[nextEndpoint++] = customTurn;
+					FileLog.d("VELORA VoIP: custom TURN candidate added (" + VeloraTurnConfig.describe() + ")");
+				} else {
+					FileLog.e("VELORA VoIP: custom TURN settings could not be decoded");
+				}
 			}
 			if (!reflectorIds.isEmpty()) {
 				Collections.sort(reflectorIds);
