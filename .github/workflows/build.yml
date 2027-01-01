@@ -73,8 +73,13 @@ jobs:
         id: checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
           submodules: recursive
+
+      - name: Sync official Telegram Android 13.5.0 source
+        if: github.ref == 'refs/heads/velora/proxy-runtime'
+        shell: bash
+        run: ./tools/sync-telegram-upstream.sh
 
       - name: Verify submodules
         shell: bash
@@ -180,7 +185,7 @@ jobs:
         run: |
           mkdir -p /tmp/ci
           {
-            echo "run ${{ github.run_id }} | ref ${{ github.ref_name }} | sha ${{ github.sha }} | variant $VARIANT"
+            echo "run ${{ github.run_id }} | ref ${{ github.ref_name }} | sha $(git rev-parse HEAD) | variant $VARIANT"
             echo
             if [ -f build.log ]; then
               echo "===== ERROR LINES ====="
@@ -226,6 +231,6 @@ jobs:
         run: |
           gh release create "build-${GITHUB_RUN_NUMBER}" \
             "VELORA-${VARIANT}-${GITHUB_RUN_NUMBER}.apk" apk-report.txt \
-            --prerelease --target "$GITHUB_SHA" \
+            --prerelease --target "${VELORA_SOURCE_SHA:-$(git rev-parse HEAD)}" \
             --title "VELORA ${VARIANT} #${GITHUB_RUN_NUMBER} (${GITHUB_REF_NAME})" \
-            --notes "Signed ${VARIANT} build from ${GITHUB_SHA}."
+            --notes "Signed ${VARIANT} build from ${VELORA_SOURCE_SHA:-$(git rev-parse HEAD)}."
