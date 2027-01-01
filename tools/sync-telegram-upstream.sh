@@ -36,6 +36,12 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 # integration files are then rebuilt from the upstream file plus VELORA's small patch.
 git merge --no-commit --no-ff -X ours "$UPSTREAM_SHA" || true
 
+# Git cannot auto-merge divergent submodule pointers. Keep VELORA's
+# tgcalls checkout and resolve the .gitmodules index explicitly before
+# applying the regular source-file overlays below.
+git checkout --ours -- .gitmodules TMessagesProj/jni/tgcalls
+git add .gitmodules TMessagesProj/jni/tgcalls
+
 MERGED_FILES=(
   ".gitmodules"
   "TMessagesProj/build.gradle"
