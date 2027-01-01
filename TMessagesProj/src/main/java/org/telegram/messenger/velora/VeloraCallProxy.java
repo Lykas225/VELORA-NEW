@@ -9,6 +9,9 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.VeloraProxy;
+import org.telegram.messenger.VeloraRoute;
+import org.telegram.messenger.VeloraVless;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.utils.proxy.ProxySettings;
 import org.telegram.messenger.voip.Instance;
@@ -268,6 +271,8 @@ public final class VeloraCallProxy {
         ProxySettings activeProxy = getActiveMessagesSocksProxy();
         if (activeProxy != null) {
             FileLog.d("VELORA call proxy: using active Telegram SOCKS5 "
+                    + activeProxy.getAddress() + ":" + activeProxy.getPort());
+            org.telegram.messenger.VeloraProxy.log("calls: media uses the active SOCKS5 route "
                     + activeProxy.getAddress() + ":" + activeProxy.getPort());
             return new Instance.Proxy(activeProxy.getAddress(), activeProxy.getPort(),
                     activeProxy.getUser(), activeProxy.getPassword());

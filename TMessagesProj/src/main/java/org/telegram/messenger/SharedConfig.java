@@ -1554,16 +1554,19 @@ public class SharedConfig {
         return settings != null
                 && settings.getType() == ProxySettings.Type.MTPROTO
                 && VeloraProxy.HOST.equals(settings.getAddress())
-                && VeloraProxy.clientSecret().equals(settings.getSecret());
+                && (VeloraProxy.clientSecret().equals(settings.getSecret())
+                    || VeloraProxy.legacyClientSecret().equals(settings.getSecret()));
     }
 
     /** One-time defaults for VELORA: automatic switching between proxies is on. */
     public static void applyVeloraDefaults() {
         try {
             final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
-            if (!preferences.getBoolean("velora_rotation_default", false)) {
-                proxyRotationEnabled = true;
-                preferences.edit().putBoolean("velora_rotation_default", true).putBoolean("proxyRotationEnabled", true).apply();
+            if (!preferences.getBoolean("velora_rotation_default_v2", false)) {
+                // v1 turned automatic proxy switching on; it can bounce a healthy tunnel to dead entries, so it is off by default
+                proxyRotationEnabled = false;
+                preferences.edit().putBoolean("velora_rotation_default", true).putBoolean("velora_rotation_default_v2", true)
+                        .putBoolean("proxyRotationEnabled", false).apply();
             }
         } catch (Throwable e) {
             FileLog.e(e);

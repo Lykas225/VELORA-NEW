@@ -39,6 +39,7 @@ import org.telegram.utils.proxy.ProxySettings;
 public final class VeloraProxy {
 
     public static final String HOST = "127.0.0.1";
+    private static final String FAKETLS_HOSTNAME = "www.cloudflare.com";
     private static final String PREF_SECRET = "velora_local_proxy_secret";
     private static final String PREF_PORT = "velora_local_proxy_port";
 
@@ -100,9 +101,22 @@ public final class VeloraProxy {
         }
     }
 
-    /** Secret in the format expected by Telegram's MTProto client. */
+    /** Secret in the format expected by Telegram's MTProto FakeTLS client. */
     public static String clientSecret() {
+        return "ee" + secret() + toHex(FAKETLS_HOSTNAME.getBytes(StandardCharsets.US_ASCII));
+    }
+
+    /** Previous built-in format, accepted only to migrate existing saved entries. */
+    public static String legacyClientSecret() {
         return "dd" + secret();
+    }
+
+    private static String toHex(byte[] bytes) {
+        final StringBuilder result = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) {
+            result.append(String.format(Locale.US, "%02x", value & 0xff));
+        }
+        return result.toString();
     }
 
     /** Starts the embedded native listener once per process. */
@@ -123,7 +137,8 @@ public final class VeloraProxy {
             log("starting listener at " + HOST + ":" + listenPort);
             final String error = NativeProxy.nativeStart(
                     "--default-domains --cf-balance --verbose --host " + HOST + " --link-ip " + HOST
-                            + " --port " + listenPort + " --secret " + secret());
+                            + " --port " + listenPort + " --secret " + secret()
+                            + " --listen-faketls-domain " + FAKETLS_HOSTNAME + " --faketls-mask");
             if (error != null) {
                 log("start FAILED: " + error);
                 return false;
@@ -334,6 +349,10 @@ public final class VeloraProxy {
             final String crash = readTail(dir == null ? null : new File(dir, CRASH_FILE), 2500);
             if (!crash.isEmpty()) {
                 sb.append("\n--- last Java crash ---\n").append(crash).append('\n');
+            }
+            final String xray = readTail(dir == null ? null : new File(dir, "xray/error.log"), 3000);
+            if (!xray.isEmpty()) {
+                sb.append("\n--- xray ---\n").append(redact(xray)).append('\n');
             }
             sb.append("\n--- log (newest at the bottom) ---\n");
             sb.append(readTail(dir == null ? null : new File(dir, LOG_FILE), 6000));
