@@ -356,6 +356,24 @@ public final class VeloraProxy {
             }
             sb.append("\n--- log (newest at the bottom) ---\n");
             sb.append(readTail(dir == null ? null : new File(dir, LOG_FILE), 6000));
+            try {
+                final File callDir = org.telegram.ui.Components.voip.VoIPHelper.getLogsDir();
+                final File[] logs = callDir == null ? null : callDir.listFiles((d, name) -> name.endsWith(".log"));
+                File newest = null;
+                if (logs != null) {
+                    for (File f : logs) {
+                        if (newest == null || f.lastModified() > newest.lastModified()) {
+                            newest = f;
+                        }
+                    }
+                }
+                if (newest != null) {
+                    sb.append("\n--- last call log: ").append(newest.getName()).append(" ---\n");
+                    sb.append(redact(readTail(newest, 5000)));
+                }
+            } catch (Throwable e) {
+                sb.append("\n(call log unavailable: ").append(e).append(")");
+            }
         } catch (Throwable e) {
             sb.append("diagnostics failed: ").append(e);
         }
