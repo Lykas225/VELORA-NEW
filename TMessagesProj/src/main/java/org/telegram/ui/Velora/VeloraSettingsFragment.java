@@ -255,7 +255,7 @@ public class VeloraSettingsFragment extends BaseFragment {
         password.setSingleLine(true);
         password.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        password.setHint("TURN password");
+        password.setHint("TURN password (пусто — оставить прежний)");
         form.addView(password, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(48)));
 

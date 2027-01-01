@@ -78,6 +78,10 @@ public final class VeloraTurnConfig {
         String host = hostValue == null ? "" : hostValue.trim();
         String username = usernameValue == null ? "" : usernameValue.trim();
         String password = passwordValue == null ? "" : passwordValue;
+        if (password.isEmpty()) {
+            JSONObject previous = read();
+            if (previous != null) password = previous.optString("password", "");
+        }
         int port;
         try {
             port = Integer.parseInt(portValue == null ? "" : portValue.trim());
