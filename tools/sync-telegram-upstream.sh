@@ -50,7 +50,6 @@ fi
 git update-index --add --cacheinfo "160000,$TGCALLS_SHA,TMessagesProj/jni/tgcalls"
 
 MERGED_FILES=(
-  ".gitmodules"
   "TMessagesProj/build.gradle"
   "TMessagesProj/proguard-rules.pro"
   "TMessagesProj/src/main/AndroidManifest.xml"
