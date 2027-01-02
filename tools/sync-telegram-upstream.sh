@@ -63,6 +63,8 @@ MERGED_FILES=(
 for path in "${MERGED_FILES[@]}"; do
   mkdir -p "$(dirname "$path")"
   git show "$UPSTREAM_SHA:$path" > "$path"
+  # Replace any auto-merge/conflict stages with a clean upstream baseline before overlaying VELORA changes.
+  git add "$path"
   patch_file="$(mktemp)"
   git diff "$BASE_SHA" "$LOCAL_HEAD" -- "$path" > "$patch_file"
   if [[ -s "$patch_file" ]]; then
