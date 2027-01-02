@@ -36,11 +36,10 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 # integration files are then rebuilt from the upstream file plus VELORA's small patch.
 git merge --no-commit --no-ff -X ours "$UPSTREAM_SHA" || true
 
-# Git cannot auto-merge divergent submodule pointers. Restore the VELORA
-# superproject entries directly from the pre-merge tree. `git checkout --ours`
-# is unreliable here because .gitmodules may be auto-merged (not unmerged)
-# while the index still carries the merge state.
-git restore --source="$LOCAL_HEAD" --staged --worktree -- .gitmodules TMessagesProj/jni/tgcalls
+# Resolve the divergent tgcalls gitlink and reset .gitmodules to the
+# pre-merge tree. A path checkout from an explicit tree-ish resolves both
+# stage entries and the working tree even when .gitmodules was auto-merged.
+git checkout "$LOCAL_HEAD" -- .gitmodules TMessagesProj/jni/tgcalls
 
 MERGED_FILES=(
   ".gitmodules"
