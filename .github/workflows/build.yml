@@ -90,6 +90,15 @@ jobs:
             exit 1
           fi
 
+      - name: Verify Prisma Rust C API
+        shell: bash
+        run: |
+          set -euo pipefail
+          PRISMA_DIR="TMessagesProj/jni/third_party/libprisma"
+          test -f "$PRISMA_DIR/rust/Cargo.toml" || { echo "::error::Pinned libprisma revision has no Rust crate."; exit 1; }
+          test -f "$PRISMA_DIR/rust/include/prisma.h" || { echo "::error::Pinned libprisma revision is missing rust/include/prisma.h."; exit 1; }
+          echo "Prisma Rust crate and C header are present."
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
