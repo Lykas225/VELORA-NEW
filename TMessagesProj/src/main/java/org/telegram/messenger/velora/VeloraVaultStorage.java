@@ -1216,7 +1216,7 @@ public final class VeloraVaultStorage {
         try {
             byte[] bytes = Base64.decode(base64, Base64.NO_WRAP);
             data = new SerializedData(bytes);
-            return TLRPC.MessageMedia.TLdeserialize(data, false);
+            return TLRPC.MessageMedia.TLdeserialize(data, data.readInt32(false), false);
         } catch (Throwable t) {
             FileLog.e(t);
             return null;

@@ -3770,10 +3770,10 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 					+ (addPublicStun ? 1 : 0) + (addCustomTurn ? 1 : 0)];
 			ArrayList<Long> reflectorIds = new ArrayList<>();
 			for (int i = 0; i < telegramEndpointCount; i++) {
-				final TLRPC.PhoneConnection connection = privateCall.connections.get(i);
-				endpoints[i] = new Instance.Endpoint(connection instanceof TLRPC.TL_phoneConnectionWebrtc, connection.id, connection.ip, connection.ipv6, connection.port, endpointType, connection.peer_tag, connection.turn, connection.stun, connection.username, connection.password, connection.tcp);
-				if (connection instanceof TLRPC.TL_phoneConnection) {
-					reflectorIds.add(((TLRPC.TL_phoneConnection) connection).id);
+				final TLGen_PhoneConnection connection = privateCall.connections.get(i);
+				endpoints[i] = new Instance.Endpoint(connection instanceof TLGen_PhoneConnection_phoneConnectionWebrtc, connection.id, connection.ip, connection.ipv6, connection.port, endpointType, connection.peer_tag, connection.turn, connection.stun, connection.username, connection.password, connection.tcp);
+				if (connection instanceof TLGen_PhoneConnection_phoneConnection) {
+					reflectorIds.add(((TLGen_PhoneConnection_phoneConnection) connection).id);
 				}
 			}
 			int nextEndpoint = telegramEndpointCount;
