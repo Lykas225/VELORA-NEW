@@ -1,0 +1,143 @@
+snapshot 10:07:05 UTC | run 53277395382 | ref velora/proxy-runtime
+
+== disk
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   63G   82G  44% /
+/dev/root       145G   63G   82G  44% /
+
+== memory
+               total        used        free      shared  buff/cache   available
+Mem:           15983        5083         223          53       11073       10899
+Swap:           3071           0        3071
+
+== top memory
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+runner      7964 65.8 24.9 6901100 4090408 ?     Ssl  09:28  25:20 /usr/lib/jvm/temurin-17-jdk-amd64/bin/java --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invo
+runner      7930  0.3  0.8 7558132 146608 ?      Sl   09:28   0:06 /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/java -Dorg.gradle.appname=gradlew -classpath /home/runner/w
+runner      2217  0.6  0.8 274696352 141516 ?    Sl   09:18   0:20 /home/runner/actions-runner/cached/2.338.2/bin/Runner.Worker spawnclient 142 145
+root        2117  5.4  0.7 1439924 117256 ?      Rl   09:17   2:43 /tmp/provjobd4223098970
+runner      2197  0.1  0.6 274416420 102980 ?    Sl   09:18   0:03 /home/runner/actions-runner/cached/2.338.2/bin/Runner.Listener run
+
+== kernel (oom)
+
+== build.log tail
+R.raw.msg_emoji_flags (0x7f0e00b0) — fps=60, frames=60, mono=false
+R.raw.unlock_icon (0x7f0e0186) — fps=60, frames=120, mono=false
+R.raw.msg_emoji_cat (0x7f0e00af) — fps=60, frames=60, mono=false
+R.raw.copy (0x7f0e003a) — fps=60, frames=61, mono=false
+R.raw.chats_archive (0x7f0e002a) — fps=60, frames=50, mono=false
+R.raw.bubble (0x7f0e000b) — fps=60, frames=180, mono=false
+R.raw.hand_1 (0x7f0e007b) — fps=60, frames=720, mono=false
+R.raw.gift_broken (0x7f0e0070) — fps=60, frames=180, mono=false
+R.raw.camera_flip (0x7f0e001a) — fps=60, frames=40, mono=false
+R.raw.speed_limit (0x7f0e011d) — fps=60, frames=51, mono=false
+R.raw.tab_location_reverse (0x7f0e0158) — fps=60, frames=5, mono=false
+R.raw.download_progress (0x7f0e0045) — fps=60, frames=50, mono=false
+R.raw.call_accept (0x7f0e0014) — fps=60, frames=180, mono=false
+R.raw.sound_off (0x7f0e0114) — fps=60, frames=61, mono=false
+R.raw.auto_night_off (0x7f0e0002) — fps=60, frames=180, mono=false
+R.raw.ic_save_to_music (0x7f0e0089) — fps=60, frames=120, mono=false
+R.raw.permission_request_location (0x7f0e00cb) — fps=60, frames=60, mono=false
+R.raw.tab_settings (0x7f0e0162) — fps=60, frames=6, mono=false
+R.raw.news_thumb_up (0x7f0e00be) — fps=60, frames=75, mono=false
+R.raw.voip_filled (0x7f0e01a7) — fps=60, frames=404, mono=false
+R.raw.permission_request_microphone (0x7f0e00cc) — fps=60, frames=60, mono=false
+R.raw.tsv_setup_monkey_peek (0x7f0e0183) — fps=60, frames=33, mono=false
+R.raw.voip_record_start (0x7f0e01ac) — fps=60, frames=64, mono=false
+R.raw.biz_clock (0x7f0e0003) — fps=60, frames=180, mono=false
+R.raw.raised_hand (0x7f0e0100) — fps=60, frames=90, mono=false
+R.raw.voice_and_video (0x7f0e0199) — fps=60, frames=60, mono=false
+R.raw.large_readtime (0x7f0e00a0) — fps=60, frames=180, mono=false
+R.raw.qr_code_logo (0x7f0e00fa) — fps=60, frames=54, mono=false
+R.raw.utyan_saved_messages (0x7f0e0192) — fps=60, frames=180, mono=false
+R.raw.msg_stories_saved (0x7f0e00b7) — fps=60, frames=40, mono=false
+R.raw.options_to_search (0x7f0e00c2) — fps=60, frames=120, mono=false
+R.raw.passkey (0x7f0e00c5) — fps=60, frames=157, mono=false
+R.raw.utyan_gigagroup (0x7f0e018e) — fps=60, frames=150, mono=false
+R.raw.contacts_sync_off (0x7f0e0037) — fps=60, frames=120, mono=false
+R.raw.utyan_newborn (0x7f0e018f) — fps=60, frames=180, mono=false
+R.raw.smile_to_gif (0x7f0e010e) — fps=60, frames=12, mono=false
+R.raw.speed_1to15 (0x7f0e011a) — fps=60, frames=75, mono=false
+R.raw.swipe_delete (0x7f0e013e) — fps=60, frames=38, mono=false
+R.raw.tab_wallet_reverse (0x7f0e0168) — fps=60, frames=5, mono=false
+R.raw.utyan_streaming (0x7f0e0194) — fps=60, frames=180, mono=false
+R.raw.utyan_passcode (0x7f0e0190) — fps=60, frames=180, mono=false
+R.raw.ic_download (0x7f0e0084) — fps=60, frames=120, mono=false
+R.raw.chat_audio_record_delete_outline (0x7f0e0029) — fps=60, frames=52, mono=false
+R.raw.news_thumb_down (0x7f0e00bd) — fps=60, frames=75, mono=false
+R.raw.chats_infotip (0x7f0e002e) — fps=60, frames=45, mono=false
+R.raw.transcribe (0x7f0e0177) — fps=60, frames=180, mono=false
+R.raw.chats_archived (0x7f0e002c) — fps=60, frames=45, mono=false
+R.raw.sandclock (0x7f0e0108) — fps=60, frames=180, mono=false
+R.raw.chat_audio_record_delete (0x7f0e0026) — fps=60, frames=52, mono=false
+R.raw.firefox_30 (0x7f0e0058) — fps=60, frames=180, mono=false
+R.raw.calls_log (0x7f0e0016) — fps=60, frames=120, mono=false
+R.raw.imported (0x7f0e0091) — fps=60, frames=120, mono=false
+R.raw.sun (0x7f0e013a) — fps=60, frames=36, mono=false
+R.raw.star_reaction_click (0x7f0e0125) — fps=60, frames=125, mono=false
+R.raw.tab_poll_reverse (0x7f0e015f) — fps=60, frames=5, mono=false
+R.raw.star_reaction_effect2 (0x7f0e0127) — fps=60, frames=83, mono=false
+R.raw.story_bomb1 (0x7f0e0136) — fps=60, frames=44, mono=false
+R.raw.tab_poll (0x7f0e015e) — fps=60, frames=17, mono=false
+R.raw.tab_sticker (0x7f0e0163) — fps=60, frames=17, mono=false
+R.raw.phone_dots (0x7f0e00cd) — fps=60, frames=60, mono=false
+R.raw.swipe_pin (0x7f0e0141) — fps=60, frames=31, mono=false
+R.raw.statistic_preload (0x7f0e012f) — fps=60, frames=180, mono=false
+R.raw.gif_to_smile (0x7f0e006e) — fps=60, frames=12, mono=false
+R.raw.chats_hide (0x7f0e002d) — fps=60, frames=50, mono=false
+R.raw.safari_30 (0x7f0e0107) — fps=60, frames=180, mono=false
+R.raw.chat_audio_record_delete_2 (0x7f0e0027) — fps=60, frames=52, mono=false
+R.raw.photo_text_allign (0x7f0e00d9) — fps=60, frames=60, mono=false
+R.raw.ic_admin (0x7f0e0080) — fps=60, frames=120, mono=false
+R.raw.contact_check (0x7f0e0036) — fps=60, frames=45, mono=false
+R.raw.stories_intro_pause (0x7f0e0135) — fps=60, frames=46, mono=false
+R.raw.fire_off (0x7f0e0054) — fps=60, frames=120, mono=false
+R.raw.caption_hide (0x7f0e0021) — fps=60, frames=20, mono=false
+R.raw.stories_intro_go_back (0x7f0e0132) — fps=60, frames=40, mono=false
+R.raw.stories_intro_go_forward (0x7f0e0133) — fps=60, frames=38, mono=false
+R.raw.chats_swipearchive (0x7f0e002f) — fps=60, frames=120, mono=false
+R.raw.star_reaction (0x7f0e0124) — fps=60, frames=163, mono=false
+R.raw.utyan_change_number (0x7f0e0189) — fps=60, frames=180, mono=false
+R.raw.dots_loading (0x7f0e0041) — fps=60, frames=60, mono=false
+R.raw.tsv_setup_monkey_close_and_peek (0x7f0e017f) — fps=60, frames=33, mono=false
+R.raw.star_stroke (0x7f0e012b) — fps=60, frames=180, mono=false
+R.raw.cake (0x7f0e0013) — fps=60, frames=180, mono=false
+R.raw.import_progress (0x7f0e0090) — fps=60, frames=57, mono=false
+R.raw.filter_no_chats (0x7f0e0051) — fps=60, frames=180, mono=false
+R.raw.transcribe_out (0x7f0e0179) — fps=60, frames=20, mono=false
+R.raw.tab_models (0x7f0e0159) — fps=60, frames=17, mono=false
+R.raw.tab_symbols_reverse (0x7f0e0166) — fps=60, frames=5, mono=false
+R.raw.incoming_calls (0x7f0e0092) — fps=60, frames=90, mono=false
+R.raw.speaker_to_bt (0x7f0e0118) — fps=60, frames=60, mono=false
+R.raw.linkbroken (0x7f0e00a1) — fps=60, frames=120, mono=false
+R.raw.wallet_diamond_white (0x7f0e01b3) — fps=60, frames=121, mono=false
+R.raw.smile_to_keyboard (0x7f0e010f) — fps=60, frames=12, mono=false
+R.raw.error (0x7f0e004c) — fps=60, frames=120, mono=false
+R.raw.monetize (0x7f0e00ac) — fps=60, frames=45, mono=false
+R.raw.folder_share (0x7f0e005b) — fps=60, frames=91, mono=false
+R.raw.topics (0x7f0e0172) — fps=60, frames=180, mono=false
+R.raw.tab_music (0x7f0e015b) — fps=60, frames=17, mono=false
+R.raw.db_migration_placeholder (0x7f0e003d) — fps=60, frames=180, mono=false
+R.raw.stars_topup (0x7f0e012d) — fps=60, frames=109, mono=false
+R.raw.tsv_setup_hint (0x7f0e017c) — fps=60, frames=180, mono=false
+R.raw.mute_for (0x7f0e00ba) — fps=60, frames=61, mono=false
+R.raw.filter_new (0x7f0e0050) — fps=60, frames=120, mono=false
+R.raw.keyboard_to_sticker (0x7f0e009d) — fps=60, frames=12, mono=false
+R.raw.msg_translate (0x7f0e00b9) — fps=60, frames=180, mono=false
+R.raw.linux_30 (0x7f0e00a2) — fps=60, frames=180, mono=false
+R.raw.filter_reorder (0x7f0e0052) — fps=60, frames=61, mono=false
+R.raw.premium_gift (0x7f0e00df) — fps=60, frames=180, mono=false
+R.raw.fire_on (0x7f0e0055) — fps=60, frames=120, mono=false
+R.raw.profile_muting (0x7f0e00f7) — fps=60, frames=37, mono=false
+R.raw.stars_send (0x7f0e012c) — fps=60, frames=140, mono=false
+R.raw.caption_limit (0x7f0e0022) — fps=60, frames=90, mono=false
+
+> Task :TMessagesProj_App:generateAfatReleaseStringResourceIdsAsset
+Generated 12416 string resource IDs: /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj_App/build/generated/stringResourceIds/afatRelease/assets/string_resource_ids.bin
+Size: 99332 bytes
+
+> Task :TMessagesProj_App:mergeAfatReleaseAssets
+> Task :TMessagesProj_App:expandAfatReleaseArtProfileWildcards
+> Task :TMessagesProj_App:compressAfatReleaseAssets
+> Task :TMessagesProj_App:mergeAfatReleaseNativeDebugMetadata
+> Task :TMessagesProj_App:minifyAfatReleaseWithR8
