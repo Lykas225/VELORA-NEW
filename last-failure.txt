@@ -1,0 +1,290 @@
+run 53240459724 | ref velora/proxy-runtime | sha 7c400ba3d2de0851b2ba0499d06b00cb0e9575e7 | variant release
+
+===== ERROR LINES =====
+3369:C/C++:   467 |             throwNewJavaIllegalArgumentException(env, "Unknown data saving constant: " + dataSaving);
+3372:C/C++:   467 |             throwNewJavaIllegalArgumentException(env, "Unknown data saving constant: " + dataSaving);
+3966:C/C++: /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prisma/bridge/PrismaEngine.h:9:10: fatal error: 'prisma.h' file not found
+4008:> Task :TMessagesProj:buildCMakeRelWithDebInfo[arm64-v8a][tmessages.49,twidget] FAILED
+4014:* What went wrong:
+4015:Execution failed for task ':TMessagesProj:buildCMakeRelWithDebInfo[arm64-v8a][tmessages.49,twidget]' (registered by plugin 'com.android.internal.library').
+4016:> com.android.ide.common.process.ProcessException: ninja: Entering directory `/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/.cxx/RelWithDebInfo/4sd29206/arm64-v8a'
+8207:    467 |             throwNewJavaIllegalArgumentException(env, "Unknown data saving constant: " + dataSaving);
+8210:    467 |             throwNewJavaIllegalArgumentException(env, "Unknown data saving constant: " + dataSaving);
+8889:  FAILED: CMakeFiles/tmessages.49.dir/prisma/bridge/PrismaEngine.cpp.o 
+8892:  /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prisma/bridge/PrismaEngine.h:9:10: fatal error: 'prisma.h' file not found
+8938:  ninja: build stopped: subcommand failed.
+8954:* Exception is:
+8955:org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':TMessagesProj:buildCMakeRelWithDebInfo[arm64-v8a][tmessages.49,twidget]' (registered by plugin 'com.android.internal.library').
+8984:Caused by: org.gradle.internal.UncheckedException: com.android.ide.common.process.ProcessException: ninja: Entering directory `/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/.cxx/RelWithDebInfo/4sd29206/arm64-v8a'
+13175:  467 |             throwNewJavaIllegalArgumentException(env, "Unknown data saving constant: " + dataSaving);
+13178:  467 |             throwNewJavaIllegalArgumentException(env, "Unknown data saving constant: " + dataSaving);
+13857:FAILED: CMakeFiles/tmessages.49.dir/prisma/bridge/PrismaEngine.cpp.o 
+13860:/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prisma/bridge/PrismaEngine.h:9:10: fatal error: 'prisma.h' file not found
+13906:ninja: build stopped: subcommand failed.
+13916:	at org.gradle.internal.UncheckedException.throwAsUncheckedException(UncheckedException.java:69)
+13917:	at org.gradle.internal.UncheckedException.throwAsUncheckedException(UncheckedException.java:42)
+14019:Caused by: com.android.ide.common.process.ProcessException: ninja: Entering directory `/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/.cxx/RelWithDebInfo/4sd29206/arm64-v8a'
+18210:  467 |             throwNewJavaIllegalArgumentException(env, "Unknown data saving constant: " + dataSaving);
+18213:  467 |             throwNewJavaIllegalArgumentException(env, "Unknown data saving constant: " + dataSaving);
+18892:FAILED: CMakeFiles/tmessages.49.dir/prisma/bridge/PrismaEngine.cpp.o 
+18895:/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prisma/bridge/PrismaEngine.h:9:10: fatal error: 'prisma.h' file not found
+18941:ninja: build stopped: subcommand failed.
+18964:Caused by: com.android.ide.common.process.ProcessException: ninja: Entering directory `/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/.cxx/RelWithDebInfo/4sd29206/arm64-v8a'
+23155:  467 |             throwNewJavaIllegalArgumentException(env, "Unknown data saving constant: " + dataSaving);
+23158:  467 |             throwNewJavaIllegalArgumentException(env, "Unknown data saving constant: " + dataSaving);
+23837:FAILED: CMakeFiles/tmessages.49.dir/prisma/bridge/PrismaEngine.cpp.o 
+23840:/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prisma/bridge/PrismaEngine.h:9:10: fatal error: 'prisma.h' file not found
+23886:ninja: build stopped: subcommand failed.
+23906:BUILD FAILED in 11m 7s
+
+===== LOG TAIL =====
+   39 |   ABSL_DEPRECATE_AND_INLINE()
+      |   ^
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/absl/absl/base/macros.h:274:39: note: expanded from macro 'ABSL_DEPRECATE_AND_INLINE'
+  274 | #define ABSL_DEPRECATE_AND_INLINE() [[deprecated]] ABSL_REFACTOR_INLINE
+      |                                       ^
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/pc/stats_observer.cc:19:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_peerconnection_jni/StatsObserver_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/pc/stats_observer.cc:20:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_peerconnection_jni/StatsReport_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+3 warnings generated.
+[1409/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/pc/video.cc.o
+[1410/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/software_video_decoder_factory.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/software_video_decoder_factory.cc:18:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_software_video_decoder_factory_jni/SoftwareVideoDecoderFactory_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1411/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/timestamp_aligner.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/timestamp_aligner.cc:18:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/TimestampAligner_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1412/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/video_codec_status.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_codec_status.cc:17:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoCodecStatus_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1413/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/video_codec_info.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_codec_info.cc:16:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoCodecInfo_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1414/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/software_video_encoder_factory.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/software_video_encoder_factory.cc:16:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_software_video_encoder_factory_jni/SoftwareVideoEncoderFactory_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1415/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/video_decoder_fallback.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_decoder_fallback.cc:19:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoDecoderFallback_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1416/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/wrapped_native_i420_buffer.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/wrapped_native_i420_buffer.cc:19:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/WrappedNativeI420Buffer_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1417/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/video_encoder_factory_wrapper.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_encoder_factory_wrapper.cc:25:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoEncoderFactory_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1418/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/video_decoder_factory_wrapper.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_decoder_factory_wrapper.cc:21:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoDecoderFactory_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1419/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/video_decoder_wrapper.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_decoder_wrapper.cc:33:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoDecoderWrapper_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_decoder_wrapper.cc:34:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoDecoder_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+2 warnings generated.
+[1420/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/video_encoder_fallback.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_encoder_fallback.cc:19:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoEncoderFallback_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1421/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/video_frame.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_frame.cc:24:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoFrame_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1422/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/video_sink.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_sink.cc:17:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoSink_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1423/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/video_track.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_track.cc:17:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoTrack_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1424/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/yuv_helper.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/yuv_helper.cc:15:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/YuvHelper_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+1 warning generated.
+[1425/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/video_encoder_wrapper.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_encoder_wrapper.cc:43:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoEncoderWrapper_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/video_encoder_wrapper.cc:44:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_video_jni/VideoEncoder_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+2 warnings generated.
+[1426/1717] Building C object CMakeFiles/tmessages.49.dir/webm_encoder.c.o
+[1427/1717] Building C object CMakeFiles/tmessages.49.dir/audio.c.o
+[1428/1717] Building CXX object CMakeFiles/tmessages.49.dir/utilities.cpp.o
+[1429/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/vp8_codec.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/vp8_codec.cc:15:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_libvpx_vp8_jni/LibvpxVp8Decoder_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/vp8_codec.cc:16:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_libvpx_vp8_jni/LibvpxVp8Encoder_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+2 warnings generated.
+[1430/1717] Building C object CMakeFiles/tmessages.49.dir/jni.c.o
+[1431/1717] Building CXX object CMakeFiles/voipandroid.dir/voip/webrtc/sdk/android/src/jni/vp9_codec.cc.o
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/vp9_codec.cc:15:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_libvpx_vp9_jni/LibvpxVp9Decoder_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc/sdk/android/src/jni/vp9_codec.cc:16:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated/sdk/android/generated_libvpx_vp9_jni/LibvpxVp9Encoder_jni.h:18:34: warning: unknown warning group '-Wunique-object-duplication', ignored [-Wunknown-warning-option]
+   18 | #pragma clang diagnostic ignored "-Wunique-object-duplication"
+      |                                  ^
+2 warnings generated.
+[1432/1717] Linking CXX static library libvoipandroid.a
+[1433/1717] Building C object CMakeFiles/tmessages.49.dir/intro/IntroRenderer.c.o
+[1434/1717] Building CXX object CMakeFiles/tmessages.49.dir/videoframe/frame_writer.cpp.o
+[1435/1717] Building CXX object CMakeFiles/tmessages.49.dir/image.cpp.o
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/image.cpp:652:15: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+  652 |     int stack[div * 4];
+      |               ^~~~~~~
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/image.cpp:652:15: note: initializer of 'div' is not a constant expression
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/image.cpp:647:15: note: declared here
+  647 |     const int div = radius + radius + 1;
+      |               ^
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/image.cpp:655:14: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+  655 |     int vmin[MAX(w, h)];
+      |              ^~~~~~~~~
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/c_utils.h:21:19: note: expanded from macro 'MAX'
+   21 | #define MAX(x, y) ((x) > (y)) ? (x) : (y)
+      |                   ^~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/image.cpp:655:14: note: read of non-const variable 'w' is not allowed in a constant expression
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/c_utils.h:21:20: note: expanded from macro 'MAX'
+   21 | #define MAX(x, y) ((x) > (y)) ? (x) : (y)
+      |                    ^
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/image.cpp:633:9: note: declared here
+  633 |     int w = info.width;
+      |         ^
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/image.cpp:923:49: warning: implicit conversion from 'int' to 'float' changes value from 2147483647 to 2147483648 [-Wimplicit-const-int-float-conversion]
+  923 |             noise = (rand() - rand()) / 255.F / RAND_MAX;
+      |                                               ~ ^~~~~~~~
+/usr/local/lib/android/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/stdlib.h:132:18: note: expanded from macro 'RAND_MAX'
+  132 | #define RAND_MAX 0x7fffffff
+      |                  ^~~~~~~~~~
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/image.cpp:1075:38: warning: 'gatherPositions' has C-linkage specified, but returns incomplete type 'std::vector<std::pair<float, float>>' which could be incompatible with C [-Wreturn-type-c-linkage]
+ 1075 | std::vector<std::pair<float, float>> gatherPositions(std::vector<std::pair<float, float>> list, int phase) {
+      |                                      ^
+4 warnings generated.
+[1436/1717] Building CXX object CMakeFiles/tmessages.49.dir/SqliteWrapper.cpp.o
+[1437/1717] Building CXX object CMakeFiles/tmessages.49.dir/prisma/bridge/PrismaEngine.cpp.o
+FAILED: CMakeFiles/tmessages.49.dir/prisma/bridge/PrismaEngine.cpp.o 
+/usr/local/lib/android/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android23 --sysroot=/usr/local/lib/android/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DABSL_ALLOCATOR_NOTHROW=1 -DANDROID_ARMV6_IDCT -DANDROID_NDK -DANDROID_TILE_BASED_DECODE -DAVOID_TABLES -DBSD=1 -DBWE_TEST_LOGGING_COMPILE_TIME_ENABLE=0 -DDISABLE_IMPORTGL -DHAVE_LRINT -DHAVE_LRINTF -DHAVE_NETINET_IN_H -DHAVE_PTHREAD -DHAVE_STRCHRNUL=0 -DHAVE_WEBRTC_VIDEO -DLIBSRTP_HAVE_CRYPTEX -DLOCALE_NOT_USED -DNDEBUG -DNULL=0 -DOPUS_BUILD -DRTC_DISABLE_TRACE_EVENTS -DRTC_ENABLE_H265 -DRTC_ENABLE_VP9 -DSOCKLEN_T=socklen_t -DTGVOIP_NO_DSP -DUSE_ALLOCA -DWEBRTC_ANDROID -DWEBRTC_APM_DEBUG_DUMP=0 -DWEBRTC_ARCH_ARM64 -DWEBRTC_HAS_NEON -DWEBRTC_HAVE_DCSCTP -DWEBRTC_HAVE_SCTP -DWEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE -DWEBRTC_LINUX -DWEBRTC_NS_FLOAT -DWEBRTC_OPUS_SUPPORT_120MS_PTIME=1 -DWEBRTC_OPUS_VARIABLE_COMPLEXITY=0 -DWEBRTC_POSIX -DWEBRTC_USE_H264 -DWEBRTC_WITHOUT_RUST -D__ANDROID__ -D__EMX__ -D__STDC_CONSTANT_MACROS -Drestrict="" -Dtmessages_49_EXPORTS -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prisma/bridge -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/libprisma/rust/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/xiph/opus/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/xiph/opus/silk -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/xiph/opus/silk/float -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/xiph/opus/celt -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/xiph/opus -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/xiph/opusfile/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/xiph/ogg/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/libyuv/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/absl -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/boringssl/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/openssl/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prebuild/include/arm64-v8a -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/ffmpeg -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/libvpx -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/dav1d/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/emoji -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/exoplayer/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/intro -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/tlottie/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prebuild/include/tinyasr -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/tgcalls -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/webrtc -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/td/tde2e -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/td/tde2e/td/e2e -I/usr/local/lib/android/sdk/ndk/27.2.12479018/sources/android/cpufeatures -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/rnnoise/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/. -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/tgcalls/tgcalls -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/rlottie/src/lottie -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_jni_generated -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/webrtc_generated -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/.cxx/RelWithDebInfo/4sd29206/arm64-v8a/webrtc_shims -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/libsrtp -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/libsrtp/config -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/libsrtp/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/libsrtp/crypto/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/third_party/crc32c/src/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/voip/third_party/jni_zero -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/.cxx/RelWithDebInfo/4sd29206/arm64-v8a/sframe_generated -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/third_party/sframe/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prebuild/include -I/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prebuild/include/wallet-engine -DANDROID -g -ffunction-sections -fdata-sections -fvisibility=hidden -fvisibility-inlines-hidden -flto=full -O2 -g -DNDEBUG -fPIC -ffast-math -funroll-loops -fno-strict-aliasing -fno-math-errno -pthread -std=c++20 -fexceptions -frtti -MD -MT CMakeFiles/tmessages.49.dir/prisma/bridge/PrismaEngine.cpp.o -MF CMakeFiles/tmessages.49.dir/prisma/bridge/PrismaEngine.cpp.o.d -o CMakeFiles/tmessages.49.dir/prisma/bridge/PrismaEngine.cpp.o -c /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prisma/bridge/PrismaEngine.cpp
+In file included from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prisma/bridge/PrismaEngine.cpp:1:
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/prisma/bridge/PrismaEngine.h:9:10: fatal error: 'prisma.h' file not found
+    9 | #include "prisma.h"
+      |          ^~~~~~~~~~
+1 error generated.
+[1438/1717] Building CXX object CMakeFiles/tmessages.49.dir/fast-edge.cpp.o
+[1439/1717] Building CXX object CMakeFiles/tmessages.49.dir/gifvideo.cpp.o
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/gifvideo.cpp:54:1: warning: typedef requires a name [-Wmissing-declarations]
+   54 | typedef struct VideoInfo {
+      | ^~~~~~~
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/gifvideo.cpp:147:10: warning: format string is not a string literal (potentially insecure) [-Wformat-security]
+  147 |     LOGE(line);
+      |          ^~~~
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/c_utils.h:11:67: note: expanded from macro 'LOGE'
+   11 | #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+      |                                                                   ^~~~~~~~~~~
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/gifvideo.cpp:147:10: note: treat the string as an argument to avoid this
+  147 |     LOGE(line);
+      |          ^
+      |          "%s", 
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/c_utils.h:11:67: note: expanded from macro 'LOGE'
+   11 | #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+      |                                                                   ^
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/gifvideo.cpp:156:37: warning: format specifies type 'int' but the argument has type 'const enum AVPixelFormat *' [-Wformat]
+  156 |         LOGE("available format %d", p);
+      |                                ~~   ^
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/c_utils.h:11:67: note: expanded from macro 'LOGE'
+   11 | #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+      |                                                                   ^~~~~~~~~~~
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/gifvideo.cpp:473:86: warning: format specifies type 'long long' but the argument has type 'jlong' (aka 'long') [-Wformat]
+  473 |             LOGE("can't open source file at offset %s (offset=%lld), %s", info->src, fileOffset, av_err2str(ret));
+      |                                                               ~~~~                   ^~~~~~~~~~
+      |                                                               %ld
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/c_utils.h:11:67: note: expanded from macro 'LOGE'
+   11 | #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+      |                                                                   ^~~~~~~~~~~
+4 warnings generated.
+[1440/1717] Building CXX object CMakeFiles/tmessages.49.dir/ffmpeg_jni.cc.o
+/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/jni/ffmpeg_jni.cc:34:9: warning: '__STDC_CONSTANT_MACROS' macro redefined [-Wmacro-redefined]
+   34 | #define __STDC_CONSTANT_MACROS
+      |         ^
+<command line>:42:9: note: previous definition is here
+   42 | #define __STDC_CONSTANT_MACROS 1
+      |         ^
+1 warning generated.
+[1441/1717] Building CXX object CMakeFiles/tmessages.49.dir/lottie.cpp.o
+[1442/1717] Building CXX object CMakeFiles/tmessages.49.dir/TgNetWrapper.cpp.o
+ninja: build stopped: subcommand failed.
+
+C++ build system [build] failed while executing:
+    #!/bin/sh
+    '/usr/local/lib/android/sdk/cmake/3.22.1/bin/ninja' \
+      '-C' \
+      '/home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj/.cxx/RelWithDebInfo/4sd29206/arm64-v8a' \
+      'tmessages.49' \
+      'twidget'
+  from /home/runner/work/VELORA-NEW/VELORA-NEW/TMessagesProj
+	at com.android.build.gradle.internal.cxx.process.ExecuteProcessKt.execute(ExecuteProcess.kt:246)
+	... 135 more
+
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 11m 7s
+373 actionable tasks: 219 executed, 154 up-to-date
