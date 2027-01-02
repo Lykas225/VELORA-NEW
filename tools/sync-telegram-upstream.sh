@@ -36,10 +36,18 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 # integration files are then rebuilt from the upstream file plus VELORA's small patch.
 git merge --no-commit --no-ff -X ours "$UPSTREAM_SHA" || true
 
-# Resolve the divergent tgcalls gitlink and reset .gitmodules to the
-# pre-merge tree. A path checkout from an explicit tree-ish resolves both
-# stage entries and the working tree even when .gitmodules was auto-merged.
-git checkout "$LOCAL_HEAD" -- .gitmodules TMessagesProj/jni/tgcalls
+# Resolve .gitmodules explicitly: after a failed submodule merge, Git may
+# retain multiple index stages and reject checkout with "does not match index".
+git show "$LOCAL_HEAD:.gitmodules" > .gitmodules
+git add .gitmodules
+
+# Resolve the tgcalls gitlink directly from the VELORA pre-merge tree.
+TGCALLS_SHA="$(git ls-tree "$LOCAL_HEAD" TMessagesProj/jni/tgcalls | awk '{print $3}')"
+if [[ -z "$TGCALLS_SHA" ]]; then
+  echo "::error::Could not read the VELORA tgcalls gitlink from $LOCAL_HEAD."
+  exit 1
+fi
+git update-index --add --cacheinfo "160000,$TGCALLS_SHA,TMessagesProj/jni/tgcalls"
 
 MERGED_FILES=(
   ".gitmodules"
